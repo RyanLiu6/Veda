@@ -1,0 +1,154 @@
+views:
+- type: sections
+  max_columns: 3
+  title: First Floor
+  path: first-floor
+  icon: mdi:home-floor-1
+  sections:
+  - type: grid
+    column_span: 1
+    cards:
+    - type: heading
+      heading: First Floor
+      heading_style: title
+      icon: mdi:home-floor-1
+      grid_options:
+        columns: 12
+    - type: markdown
+      content: Second GoVac 405 is not added to Home Assistant yet. Once it is set up in Dreame and added to the Dreame Vacuum integration, this tab will be wired to it.
+      grid_options:
+        columns: 12
+- type: sections
+  max_columns: 3
+  title: Er Qiao
+  path: second-floor
+  icon: mdi:home-floor-2
+  sections:
+  - type: grid
+    cards:
+    - type: heading
+      heading: Er Qiao
+      heading_style: title
+      icon: mdi:robot-vacuum
+      grid_options:
+        columns: 12
+    - type: custom:origami-vacuum-card
+      entity: vacuum.govac_405
+      prefix: govac_405
+      rooms:
+      - id: 8
+        name: Kitchen
+        icon: chef-hat
+      - id: 4
+        name: Dining Room
+        icon: room-service-outline
+      - id: 6
+        name: Living Room
+        icon: sofa-outline
+      - id: 5
+        name: Master Bedroom
+        icon: bed-king-outline
+      - id: 2
+        name: Guest Washroom
+        icon: home-outline
+      - id: 1
+        name: Secondary Bedroom
+        icon: bed-single-outline
+      - id: 7
+        name: Gaming Room
+        icon: home-outline
+      grid_options:
+        columns: 12
+    column_span: 1
+  - type: grid
+    cards:
+    - type: grid
+      columns: 4
+      square: false
+      cards:
+      - type: tile
+        entity: sensor.govac_405_battery_level
+        name: Battery
+        icon: mdi:battery
+      - type: tile
+        entity: sensor.govac_405_cleaned_area
+        name: Area
+        icon: mdi:texture-box
+      - type: tile
+        entity: sensor.govac_405_cleaning_time
+        name: Cleaning Time
+        icon: mdi:timer-outline
+      - type: tile
+        entity: sensor.govac_405_status
+        name: Status
+        icon: mdi:information-outline
+      grid_options:
+        columns: 24
+    - type: heading
+      heading: Current Map
+      heading_style: subtitle
+      icon: mdi:map
+      grid_options:
+        columns: 24
+    - type: picture-entity
+      entity: camera.govac_405_map
+      camera_view: auto
+      grid_options:
+        columns: 24
+    - type: heading
+      heading: Cleaning
+      heading_style: title
+      icon: mdi:broom
+      grid_options:
+        columns: 24
+    - type: entities
+      entities:
+      - entity: select.govac_405_cleaning_mode
+        name: Cleaning Mode
+      - entity: select.govac_405_suction_level
+        name: Suction Level
+      - entity: select.govac_405_mop_pad_humidity
+        name: Mop Pad Humidity
+      - entity: select.govac_405_mop_wash_level
+        name: Mop Washing
+      - type: divider
+      - entity: number.govac_405_wetness_level
+        name: Wetness Level
+      - entity: number.govac_405_volume
+        name: Volume
+      - entity: number.govac_405_self_clean_area
+        name: Self-Clean Area
+      grid_options:
+        columns: 24
+    - type: heading
+      heading: Dock & Maintenance
+      heading_style: title
+      icon: mdi:home-robot
+      grid_options:
+        columns: 24
+    - type: entities
+      entities:
+      - entity: switch.govac_405_self_clean
+        name: Self-Clean
+      - entity: switch.govac_405_auto_drying
+        name: Auto Drying
+      - entity: number.govac_405_drying_time
+        name: Drying Time
+      - entity: switch.govac_405_carpet_boost
+        name: Carpet Boost
+      - entity: switch.govac_405_obstacle_avoidance
+        name: Obstacle Avoidance
+      - entity: switch.govac_405_mop_extend
+        name: Mop Extend
+      - type: divider
+      - entity: button.govac_405_start_auto_empty
+        name: Start Auto-Empty
+      - entity: button.govac_405_self_clean
+        name: Self-Clean Now
+      - entity: button.govac_405_manual_drying
+        name: Manual Drying
+      - entity: button.govac_405_start_fast_mapping
+        name: Start Fast Mapping
+      grid_options:
+        columns: 24
+    column_span: 2

@@ -1,0 +1,42 @@
+# Helper entities used by automations/automations.yaml.
+# Merge into /config/configuration.yaml (or replace this with a package).
+input_boolean:
+  vacation_mode:
+    name: Vacation Mode
+    icon: mdi:airplane
+  front_doorbell_pressed:
+    name: Front Doorbell Pressed
+    icon: mdi:doorbell
+  tesla_away:
+    name: Tesla Away
+    icon: mdi:car-arrow-right
+  gaming_room_light_manual_off:
+    name: Gaming Room Light Manual Off
+    icon: mdi:hand-back-right
+  living_room_light_manual_off:
+    name: Living Room Light Manual Off
+    icon: mdi:hand-back-right
+group:
+  vacation_lights:
+    name: Vacation Lights
+    entities:
+    - light.eve_dimmer_switch_20ecq4101
+    - light.office_ms01_light
+    - light.kajplats_e26_cws_globe_1100lm
+    - light.gaming_room_ms01_light
+  vacation_living_room_light:
+    name: Vacation Living Room Light
+    entities:
+    - light.eve_dimmer_switch_20ecq4101
+  vacation_office_light:
+    name: Vacation Office Light
+    entities:
+    - light.office_ms01_light
+  vacation_office_lamp:
+    name: Vacation Office Lamp
+    entities:
+    - light.kajplats_e26_cws_globe_1100lm
+  vacation_gaming_light:
+    name: Vacation Gaming Light
+    entities:
+    - light.gaming_room_ms01_light

@@ -1,0 +1,3061 @@
+views:
+- type: sections
+  max_columns: 3
+  title: Home
+  path: overview
+  icon: mdi:home-variant
+  badges:
+  - type: entity
+    entity: lock.aqara_smart_lock_u400
+    name: Front Door
+    show_name: true
+    show_state: true
+  - type: entity
+    entity: input_boolean.vacation_mode
+    name: Vacation
+    show_name: true
+    show_state: true
+  sections:
+  - type: grid
+    column_span: 3
+    cards:
+    - type: custom:auto-entities
+      show_empty: false
+      card:
+        type: grid
+        columns: 2
+        square: false
+      card_param: cards
+      filter:
+        include:
+        - domain: binary_sensor
+          attributes:
+            device_class: moisture
+          state: 'on'
+          options:
+            type: tile
+            color: red
+        - domain: lock
+          state: unlocked
+          options:
+            type: tile
+            color: orange
+        - domain: binary_sensor
+          attributes:
+            device_class: door
+          state: 'on'
+          options:
+            type: tile
+            color: orange
+        - domain: binary_sensor
+          attributes:
+            device_class: window
+          state: 'on'
+          options:
+            type: tile
+            color: orange
+        - entity_id: cover.garage_garage_door_opener_garage_door
+          state: /^(open|opening|closing)$/
+          options:
+            type: tile
+            name: Garage Door
+            color: orange
+            state_content:
+            - state
+            - current_position
+            features:
+            - type: cover-open-close
+        exclude:
+        - entity_id: lock.garage_garage_door_opener_lock
+      sort:
+        method: friendly_name
+      grid_options:
+        columns: 48
+  - type: grid
+    cards:
+    - type: heading
+      heading: Lights
+      heading_style: title
+      icon: mdi:lightbulb-group
+    - type: custom:auto-entities
+      show_empty: true
+      card:
+        type: grid
+        columns: 2
+        square: false
+      card_param: cards
+      filter:
+        include:
+        - domain: light
+          options:
+            type: tile
+            color: amber
+            features:
+            - type: light-brightness
+      sort:
+        method: friendly_name
+      grid_options:
+        columns: 12
+    - type: heading
+      heading: Security
+      heading_style: title
+      icon: mdi:shield-lock
+      tap_action:
+        action: navigate
+        navigation_path: /dashboard-security/alarm
+    - type: grid
+      columns: 2
+      square: false
+      cards:
+      - type: tile
+        entity: lock.aqara_smart_lock_u400
+        name: Front Door Lock
+        color: teal
+      - type: tile
+        entity: cover.garage_garage_door_opener_garage_door
+        name: Garage Door
+        state_content:
+        - state
+        - current_position
+        features:
+        - type: cover-open-close
+      grid_options:
+        columns: 12
+    - type: custom:auto-entities
+      show_empty: true
+      card:
+        type: grid
+        columns: 2
+        square: false
+      card_param: cards
+      filter:
+        include:
+        - domain: binary_sensor
+          attributes:
+            device_class: door
+          options:
+            type: tile
+        - domain: binary_sensor
+          attributes:
+            device_class: window
+          options:
+            type: tile
+      sort:
+        method: friendly_name
+      grid_options:
+        columns: 12
+  - type: grid
+    cards:
+    - type: heading
+      heading: Weather
+      heading_style: title
+      icon: mdi:weather-partly-cloudy
+    - type: custom:origami-weather
+      weather_entity: weather.forecast_home
+      color_mode: theme
+      card_height: 160px
+      card_padding: '0'
+      sun_size: 30
+      moon_size: 30
+      sun_moon_x: dynamic
+      cloud_effects: false
+      background_mode: images
+      weather_image_path: diorama/light/
+      weather_image_path_dark: diorama/dark/
+      weather_image_type: webp
+      weather_image_front: true
+      background_thresholds:
+      - value: sunny
+        color: '#eee5d7'
+        color_dark: '#453728'
+      - value: partlycloudy
+        color: '#dee9ef'
+        color_dark: '#2f3e46'
+      - value: cloudy
+        color: '#e2e5e7'
+        color_dark: '#35393c'
+      - value: fog
+        color: '#e8e7e5'
+        color_dark: '#312f2e'
+      - value: rainy
+        color: '#d9e1ea'
+        color_dark: '#2f3946'
+      - value: pouring
+        color: '#d7dde4'
+        color_dark: '#2d363f'
+      - value: lightning
+        color: '#e5dfe8'
+        color_dark: '#3f3743'
+      - value: lightning-rainy
+        color: '#dfdbe2'
+        color_dark: '#37313c'
+      - value: hail
+        color: '#d3dfdf'
+        color_dark: '#293838'
+      - value: snowy
+        color: '#e5eaec'
+        color_dark: '#344043'
+      - value: snowy-rainy
+        color: '#dde2e5'
+        color_dark: '#383d41'
+      - value: windy
+        color: '#dce6e3'
+        color_dark: '#2f3f3c'
+      - value: windy-variant
+        color: '#dae1de'
+        color_dark: '#2f3936'
+      - value: clear-night
+        color: '#e0e3ed'
+        color_dark: '#2b2f40'
+      - value: exceptional
+        color: '#eadad3'
+        color_dark: '#47332c'
+      visibility_fade: true
+      remember_switches: true
+      card_tap_action:
+        action: toggle
+        entity: origami.forecast
+      css: '#weather-bg > img { object-position: right bottom; }
+
+        /* On a wide screen, the heading above the card sets the space */
+
+        @media (min-width: 768px) { :host { margin: 0px 0px 0px 0px !important; } }
+
+        '
+      button_containers:
+      - name: Now
+        padding: var(--ha-space-4, 16px) var(--ha-space-4, 16px) var(--ha-space-4, 16px) calc(var(--ha-space-4, 16px) + 4px)
+        visibility:
+        - condition: state
+          entity: origami.forecast
+          state: 'off'
+        buttons:
+        - name: Temperature and condition
+          entity: weather.forecast_home
+          style: vertical
+          inner_gap: 6px
+          elements:
+          - type: text
+            size: 12px
+            weight: '500'
+            overflow: wrap
+          - type: text
+            attribute: temperature
+            size: 40px
+            weight: '700'
+            precision: 0
+            format: °
+      - name: Days
+        position: custom
+        position_anchor: top-left
+        position_x: '0'
+        position_y: '0'
+        custom_width: 100%
+        padding: 44px max(0px, calc(63.5px - 12.5cqw))
+        layout: horizontal-scroll
+        scroll_count: 5
+        row_height: 100%
+        align_items: stretch
+        gap: '0'
+        align: center
+        scroll_fade: true
+        scroll_fade_size: 48px
+        background: true
+        grouped: true
+        border: none
+        blurred_background: true
+        background_blur: 16
+        background_color: 'color-mix(in srgb, var(--origami-card-bg-color, var(--ha-card-background, var(--card-background-color, #fff))) 30%, transparent)'
+        button_style: vertical
+        button_gap: 5px
+        button_text_size: 12px
+        button_icon_size: 28px
+        visibility:
+        - condition: state
+          entity: origami.forecast
+          state: 'on'
+        buttons:
+        - name: Today
+          entity: weather.forecast_home
+          forecast: daily
+          forecast_offset: 0
+          tap_action:
+            action: toggle
+            entity: origami.forecast
+          elements:
+          - type: text
+            attribute: datetime
+            format: '%a'
+            weight: '500'
+          - type: icon
+            icon: weather
+            margin: 5px 0 4px
+          - type: text
+            attribute: temperature
+            format: °
+            size: 15px
+            weight: '700'
+          - type: text
+            attribute: templow
+            format: °
+            size: 13px
+            weight: '500'
+          - type: bar
+            bar_shape: curve
+            bar_height: 2px
+            bar_color: color-mix(in srgb, currentColor 22%, transparent)
+            margin: -75px 0 0
+            bar_values:
+            - attribute: temperature
+              marker_size: 28px
+              marker_gap: true
+        - name: Tomorrow
+          entity: weather.forecast_home
+          forecast: daily
+          forecast_offset: 1
+          tap_action:
+            action: toggle
+            entity: origami.forecast
+          elements:
+          - type: text
+            attribute: datetime
+            format: '%a'
+            weight: '500'
+          - type: icon
+            icon: weather
+            margin: 5px 0 4px
+          - type: text
+            attribute: temperature
+            format: °
+            size: 15px
+            weight: '700'
+          - type: text
+            attribute: templow
+            format: °
+            size: 13px
+            weight: '500'
+          - type: bar
+            bar_shape: curve
+            bar_height: 2px
+            bar_color: color-mix(in srgb, currentColor 22%, transparent)
+            margin: -75px 0 0
+            bar_values:
+            - attribute: temperature
+              marker_size: 28px
+              marker_gap: true
+        - name: In 2 days
+          entity: weather.forecast_home
+          forecast: daily
+          forecast_offset: 2
+          tap_action:
+            action: toggle
+            entity: origami.forecast
+          elements:
+          - type: text
+            attribute: datetime
+            format: '%a'
+            weight: '500'
+          - type: icon
+            icon: weather
+            margin: 5px 0 4px
+          - type: text
+            attribute: temperature
+            format: °
+            size: 15px
+            weight: '700'
+          - type: text
+            attribute: templow
+            format: °
+            size: 13px
+            weight: '500'
+          - type: bar
+            bar_shape: curve
+            bar_height: 2px
+            bar_color: color-mix(in srgb, currentColor 22%, transparent)
+            margin: -75px 0 0
+            bar_values:
+            - attribute: temperature
+              marker_size: 28px
+              marker_gap: true
+        - name: In 3 days
+          entity: weather.forecast_home
+          forecast: daily
+          forecast_offset: 3
+          tap_action:
+            action: toggle
+            entity: origami.forecast
+          elements:
+          - type: text
+            attribute: datetime
+            format: '%a'
+            weight: '500'
+          - type: icon
+            icon: weather
+            margin: 5px 0 4px
+          - type: text
+            attribute: temperature
+            format: °
+            size: 15px
+            weight: '700'
+          - type: text
+            attribute: templow
+            format: °
+            size: 13px
+            weight: '500'
+          - type: bar
+            bar_shape: curve
+            bar_height: 2px
+            bar_color: color-mix(in srgb, currentColor 22%, transparent)
+            margin: -75px 0 0
+            bar_values:
+            - attribute: temperature
+              marker_size: 28px
+              marker_gap: true
+        - name: In 4 days
+          entity: weather.forecast_home
+          forecast: daily
+          forecast_offset: 4
+          tap_action:
+            action: toggle
+            entity: origami.forecast
+          elements:
+          - type: text
+            attribute: datetime
+            format: '%a'
+            weight: '500'
+          - type: icon
+            icon: weather
+            margin: 5px 0 4px
+          - type: text
+            attribute: temperature
+            format: °
+            size: 15px
+            weight: '700'
+          - type: text
+            attribute: templow
+            format: °
+            size: 13px
+            weight: '500'
+          - type: bar
+            bar_shape: curve
+            bar_height: 2px
+            bar_color: color-mix(in srgb, currentColor 22%, transparent)
+            margin: -75px 0 0
+            bar_values:
+            - attribute: temperature
+              marker_size: 28px
+              marker_gap: true
+        - name: In 5 days
+          entity: weather.forecast_home
+          forecast: daily
+          forecast_offset: 5
+          tap_action:
+            action: toggle
+            entity: origami.forecast
+          elements:
+          - type: text
+            attribute: datetime
+            format: '%a'
+            weight: '500'
+          - type: icon
+            icon: weather
+            margin: 5px 0 4px
+          - type: text
+            attribute: temperature
+            format: °
+            size: 15px
+            weight: '700'
+          - type: text
+            attribute: templow
+            format: °
+            size: 13px
+            weight: '500'
+          - type: bar
+            bar_shape: curve
+            bar_height: 2px
+            bar_color: color-mix(in srgb, currentColor 22%, transparent)
+            margin: -75px 0 0
+            bar_values:
+            - attribute: temperature
+              marker_size: 28px
+              marker_gap: true
+        - name: In 6 days
+          entity: weather.forecast_home
+          forecast: daily
+          forecast_offset: 6
+          tap_action:
+            action: toggle
+            entity: origami.forecast
+          elements:
+          - type: text
+            attribute: datetime
+            format: '%a'
+            weight: '500'
+          - type: icon
+            icon: weather
+            margin: 5px 0 4px
+          - type: text
+            attribute: temperature
+            format: °
+            size: 15px
+            weight: '700'
+          - type: text
+            attribute: templow
+            format: °
+            size: 13px
+            weight: '500'
+          - type: bar
+            bar_shape: curve
+            bar_height: 2px
+            bar_color: color-mix(in srgb, currentColor 22%, transparent)
+            margin: -75px 0 0
+            bar_values:
+            - attribute: temperature
+              marker_size: 28px
+              marker_gap: true
+        - name: In 7 days
+          entity: weather.forecast_home
+          forecast: daily
+          forecast_offset: 7
+          tap_action:
+            action: toggle
+            entity: origami.forecast
+          elements:
+          - type: text
+            attribute: datetime
+            format: '%a'
+            weight: '500'
+          - type: icon
+            icon: weather
+            margin: 5px 0 4px
+          - type: text
+            attribute: temperature
+            format: °
+            size: 15px
+            weight: '700'
+          - type: text
+            attribute: templow
+            format: °
+            size: 13px
+            weight: '500'
+          - type: bar
+            bar_shape: curve
+            bar_height: 2px
+            bar_color: color-mix(in srgb, currentColor 22%, transparent)
+            margin: -75px 0 0
+            bar_values:
+            - attribute: temperature
+              marker_size: 28px
+              marker_gap: true
+        - name: In 8 days
+          entity: weather.forecast_home
+          forecast: daily
+          forecast_offset: 8
+          tap_action:
+            action: toggle
+            entity: origami.forecast
+          elements:
+          - type: text
+            attribute: datetime
+            format: '%a'
+            weight: '500'
+          - type: icon
+            icon: weather
+            margin: 5px 0 4px
+          - type: text
+            attribute: temperature
+            format: °
+            size: 15px
+            weight: '700'
+          - type: text
+            attribute: templow
+            format: °
+            size: 13px
+            weight: '500'
+          - type: bar
+            bar_shape: curve
+            bar_height: 2px
+            bar_color: color-mix(in srgb, currentColor 22%, transparent)
+            margin: -75px 0 0
+            bar_values:
+            - attribute: temperature
+              marker_size: 28px
+              marker_gap: true
+        - name: In 9 days
+          entity: weather.forecast_home
+          forecast: daily
+          forecast_offset: 9
+          tap_action:
+            action: toggle
+            entity: origami.forecast
+          elements:
+          - type: text
+            attribute: datetime
+            format: '%a'
+            weight: '500'
+          - type: icon
+            icon: weather
+            margin: 5px 0 4px
+          - type: text
+            attribute: temperature
+            format: °
+            size: 15px
+            weight: '700'
+          - type: text
+            attribute: templow
+            format: °
+            size: 13px
+            weight: '500'
+          - type: bar
+            bar_shape: curve
+            bar_height: 2px
+            bar_color: color-mix(in srgb, currentColor 22%, transparent)
+            margin: -75px 0 0
+            bar_values:
+            - attribute: temperature
+              marker_size: 28px
+              marker_gap: true
+      grid_options:
+        columns: 12
+    - type: grid
+      columns: 2
+      square: false
+      cards:
+      - type: custom:button-card
+        entity: sensor.moon_phase
+        show_name: false
+        show_state: false
+        show_icon: false
+        tap_action:
+          action: more-info
+        hold_action:
+          action: none
+        styles:
+          grid:
+          - grid-template-areas: '"content"'
+          - grid-template-columns: minmax(0, 1fr)
+          card:
+          - padding: 0
+          - border-radius: 1.25rem
+          - background: var(--paper-surface, var(--card-background-color))
+          - border: 1px solid var(--paper-line, var(--divider-color))
+          - box-shadow: none
+          - color: var(--paper-ink, var(--primary-text-color))
+          custom_fields:
+            content:
+            - width: 100%
+            - min-width: 0
+            - text-align: left
+            - white-space: normal
+        custom_fields:
+          content: "[[[\n  const markup = (parts, ...values) => parts.reduce((out, part, i) => out + part + (i < values.length ? (Array.isArray(values[i]) ? values[i].join(\"\") : values[i]) : \"\"), \"\");\n\n  const phases = [\n   ['new_moon','New moon','The Moon is mostly dark from Earth.','New moon'],\n   ['waxing_crescent','Waxing crescent','The lit portion is growing.','Waxing crescent'],\n   ['first_quarter','First quarter','About half of the disk is illuminated.','First quarter'],\n   ['waxing_gibbous','Waxing gibbous','Most of the disk is illuminated.','Waxing gibbous'],\n   ['full_moon','Full moon','The disk is almost fully illuminated.','Full moon'],\n   ['waning_gibbous','Waning gibbous','The lit portion is shrinking.','Waning gibbous'],\n   ['last_quarter','Last quarter','About half of the disk is illuminated.','Last quarter'],\n   ['waning_crescent','Waning crescent','The lit crescent is getting thinner.','Waning crescent']\n  ];\n  const i = phases.findIndex(p=>p[0]===entity?.state);\n  const p=phases[i];\n  // Representative phase shapes only, no quantitative illumination calculation.\n  const disk = index => {\n   const dark='var(--om-dark)', light='var(--om-light)';\n   let lit='';\n   if(index===4) lit=markup`<circle cx=\"40\" cy=\"40\" r=\"36\" fill=\"${light}\"/>`;\n   else if(index>0 && index<8){\n     const phase=index>4?8-index:index;\n     const rx=phase===2?0:25.46;\n     const terminator=phase===2?'L40 4':`A${rx} 36 0 0 ${phase===1?0:1} 40 4`;\n     lit=markup`<g transform=\"${index>4?'translate(80 0) scale(-1 1)':''}\"><path d=\"M40 4 A36 36 0 0 1 40 76 ${terminator} Z\" fill=\"${light}\"/></g>`;\n   }\n   return markup`<svg viewBox=\"0 0 80 80\" aria-hidden=\"true\"><circle cx=\"40\" cy=\"40\" r=\"36\" fill=\"${dark}\"/>${lit}<circle cx=\"40\" cy=\"40\" r=\"36\" fill=\"none\" stroke=\"var(--muted)\" stroke-opacity=\".55\" stroke-width=\"1\"/></svg>`;\n  };\n  return markup`<div class=\"oc oc-moon\">\n   <div class=\"oc-head om-head\">\n     <div><div class=\"oc-label\">Current phase</div><div class=\"oc-title\">${p?p[1]:'Data unavailable'}</div><div class=\"oc-desc\">${p?p[2]:'Check the Moon Phase sensor.'}</div></div>\n     <div class=\"om-main\">${i>=0?disk(i):markup`<ha-icon icon=\"mdi:moon-waning-crescent\"></ha-icon>`}</div>\n   </div>\n   <div class=\"oc-divider\"></div>\n   <div class=\"oc-label\">Lunar cycle</div>\n   <div class=\"om-cycle\">${phases.map((phase,j)=>markup`<div class=\"om-step ${i===j?'active':''}\" title=\"${phase[3]}\" aria-label=\"${phase[3]}${i===j?', current phase':''}\">${disk(j)}<span></span></div>`)}</div>\n   <div class=\"om-labels\"><span>New moon</span><span>Full moon</span><span>Waning</span></div>\n   <div class=\"oc-divider\"></div>\n   <div class=\"oc-row\"><div><div class=\"oc-label\">Next phase</div><div class=\"om-next\">${i>=0?phases[(i+1)%8][1]:'—'}</div></div><div><div class=\"oc-label\">Cycle status</div><div class=\"om-next\">${i<0?'—':i===0?'New cycle':i===4?'Full moon':i<4?'Waxing':'Waning'}</div></div></div>\n   <div class=\"oc-foot\">Schematic phases · Home Assistant Moon</div>\n  </div>`;\n]]]\n"
+        extra_styles: '.oc { box-sizing: border-box; width: 100%; padding: clamp(.8rem, 3vw, 1rem); color: var(--paper-ink, var(--primary-text-color)); --muted: var(--paper-muted, var(--secondary-text-color)); --line: var(--paper-line, var(--divider-color)); --gold: var(--paper-gold, #d9aa63); --moon: var(--paper-teal, #91b9bf); --tile: var(--paper-tile, var(--card-background-color)); font-family: inherit; text-align: left; }
+
+          .oc * { box-sizing: border-box; }
+
+          .oc-label { color: var(--muted); font-size: .76rem; font-weight: 550; line-height: 1.3; }
+
+          .oc-title { font-size: 1.2rem; font-weight: 720; line-height: 1.2; margin-top: .2rem; overflow-wrap: anywhere; }
+
+          .oc-num { font-size: 1.8rem; line-height: 1; font-weight: 730; font-variant-numeric: tabular-nums; letter-spacing: -.04em; }
+
+          .oc-unit { font-size: .8rem; font-weight: 500; color: var(--muted); margin-left: .2rem; }
+
+          .oc-desc { font-size: .83rem; color: var(--muted); line-height: 1.4; margin-top: .35rem; }
+
+          .oc-divider { border-top: 1px solid var(--line); margin: .8rem 0; }
+
+          .oc-row { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: .8rem; }
+
+          .oc-row > div + div { border-left: 1px solid var(--line); padding-left: .8rem; }
+
+          .oc-value { font-weight: 700; font-size: 1.15rem; line-height: 1.2; font-variant-numeric: tabular-nums; margin-top: .25rem; }
+
+          .oc-head { display: flex; gap: .7rem; align-items: center; justify-content: space-between; }
+
+          .oc-head > div { min-width: 0; }
+
+          .oc svg { display: block; max-width: 100%; }
+
+          .oc-icon-label { display: flex; align-items: center; justify-content: flex-start; gap: .3rem; }
+
+          .oc-icon-label ha-icon { --mdc-icon-size: 1rem; width: 1rem; height: 1rem; flex: 0 0 1rem; color: var(--gold); margin: 0; }
+
+          .oc-foot { font-size: .68rem; color: var(--muted); margin-top: .5rem; text-align: right; }
+
+
+          .oc-moon { --om-dark: color-mix(in srgb, var(--paper-ink, var(--primary-text-color)) 11%, var(--paper-surface, var(--card-background-color))); --om-light: var(--paper-ink, var(--primary-text-color)); }
+
+          .om-main { flex: 0 0 clamp(4.4rem, 23vw, 6.4rem); width: clamp(4.4rem, 23vw, 6.4rem); color: var(--muted); text-align: center; }
+
+          .om-main svg { width: 100%; }
+
+          .om-main ha-icon { --mdc-icon-size: 3rem; }
+
+          .om-cycle { display: grid; grid-template-columns: repeat(8,minmax(0,1fr)); gap: .28rem; margin-top: .55rem; align-items: center; }
+
+          .om-step { min-width: 0; display: flex; flex-direction: column; align-items: center; gap: .25rem; opacity: .65; }
+
+          .om-step.active { opacity: 1; }
+
+          .om-step svg { width: 100%; max-width: 2.2rem; }
+
+          .om-step span { display: block; height: .22rem; width: .22rem; border-radius: 50%; background: transparent; }
+
+          .om-step.active span { background: var(--moon); width: .9rem; border-radius: 1rem; }
+
+          .om-labels { display: flex; justify-content: space-between; color: var(--muted); font-size: .65rem; margin-top: .2rem; }
+
+          .om-next { font-size: .96rem; font-weight: 680; margin-top: .25rem; overflow-wrap: anywhere; }
+
+          '
+      - type: custom:button-card
+        entity: sun.sun
+        show_name: false
+        show_state: false
+        show_icon: false
+        tap_action:
+          action: more-info
+        hold_action:
+          action: none
+        styles:
+          grid:
+          - grid-template-areas: '"content"'
+          - grid-template-columns: minmax(0, 1fr)
+          card:
+          - padding: 0
+          - border-radius: 1.25rem
+          - background: var(--paper-surface, var(--card-background-color))
+          - border: 1px solid var(--paper-line, var(--divider-color))
+          - box-shadow: none
+          - color: var(--paper-ink, var(--primary-text-color))
+          custom_fields:
+            content:
+            - width: 100%
+            - min-width: 0
+            - text-align: left
+            - white-space: normal
+        variables:
+          sunrise_cache: sensor.sunlight_sunrise_cache
+        update_timer: 60s
+        custom_fields:
+          content: "[[[\n  const a = entity?.attributes || {};\n  const valid = ['above_horizon','below_horizon'].includes(entity?.state);\n  const up = entity?.state === 'above_horizon';\n  const now = Date.now(), day = 86400000;\n  let tz = hass.config?.time_zone || 'UTC';\n  try { new Intl.DateTimeFormat('en-US',{timeZone:tz}).format(now); }\n  catch { tz = 'UTC'; }\n  const num = v => v == null || String(v).trim() === '' ? NaN : Number(v);\n  const stamp = v => v ? Date.parse(v) : NaN;\n  const finite = Number.isFinite;\n  const fmt = (v,d=0) => finite(v) ? v.toLocaleString('en-US',{maximumFractionDigits:d,useGrouping:false}).replace('-', '−') : '—';\n  const time = t => finite(t) ? new Intl.DateTimeFormat('en-US',{hour:'2-digit',minute:'2-digit',hourCycle:'h23',timeZone:tz}).format(t) : '—';\n  const dateParts = t => Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:tz,year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(t).filter(p=>p.type!=='literal').map(p=>[p.type,Number(p.value)]));\n  const localDay = t => { const d=dateParts(t); return Date.UTC(d.year,d.month-1,d.day); };\n  const duration = ms => { if(!finite(ms)||ms<0) return '—'; const m=Math.ceil(ms/60000); return `${Math.floor(m/60)} h ${String(m%60).padStart(2,'0')} min`; };\n  const rising = valid ? stamp(a.next_rising) : NaN;\n  const setting = valid ? stamp(a.next_setting) : NaN;\n  const today = localDay(now);\n  const cache = hass.states[variables.sunrise_cache];\n  const saved = cache?.attributes || {};\n  const cachedRise = num(saved.last_rising_ts) * 1000;\n  const targetDay = up ? today : finite(rising) ? localDay(rising) : today;\n  const sameDay = (t,d) => finite(t) && t>0 && localDay(t)===d;\n  // No fabricated past sunrise: use only the saved Sun integration timestamp.\n  const startTime = up\n    ? (sameDay(cachedRise,today) && cachedRise<=now ? cachedRise : NaN)\n    : (sameDay(rising,targetDay) && rising>=now ? rising : NaN);\n  const endTime = sameDay(setting,targetDay) && setting>=now ? setting : NaN;\n  const start={t:startTime}, end={t:endTime};\n  const interval=valid&&finite(start.t)&&finite(end.t)&&end.t>start.t&&end.t-start.t<day;\n  const progress=interval&&up?Math.max(0,Math.min(1,(now-start.t)/(end.t-start.t))):0;\n  const next=up?setting:rising;\n  const title=!valid?'Sun data unavailable':up?'Until sunset':'Until sunrise';\n  const countdown=valid&&finite(next)&&next>=now?duration(next-now):'—';\n  const el=valid?num(a.elevation):NaN, az=valid?num(a.azimuth):NaN;\n  const dir=finite(az)?['N','NE','E','SE','S','SW','W','NW'][Math.round(((az%360+360)%360)/45)%8]:'';\n  const curve=(p)=>[18+304*p,94-76*4*p*(1-p)];\n  const arc=(p)=>Array.from({length:41},(_,i)=>curve(p*i/40).map(v=>v.toFixed(2)).join(',')).join(' ');\n  const [x,y]=curve(progress);\n  const riseLabel=time(start.t), setLabel=time(end.t);\n  const dateLabel=targetDay===today?'Today':targetDay===today+day?'Tomorrow':new Intl.DateTimeFormat('en-US',{day:'numeric',month:'short',timeZone:'UTC'}).format(targetDay);\n  const length=interval?duration(Math.round((end.t-start.t)/60000)*60000):'—';\n  const chart=interval?`<svg class=\"os-arc\" viewBox=\"0 0 340 120\" role=\"img\" aria-label=\"Schematic daylight progress\">\n    <polygon points=\"${arc(1)} 322,94 18,94\" fill=\"var(--gold)\" opacity=\".07\"/>\n    <polyline points=\"${arc(1)}\" fill=\"none\" stroke=\"var(--muted)\" stroke-opacity=\".6\" stroke-width=\"1.4\" stroke-dasharray=\"4 4\"/>\n    <line x1=\"18\" y1=\"94\" x2=\"322\" y2=\"94\" stroke=\"var(--line)\" stroke-width=\"1.5\"/>\n    ${up?`<polyline points=\"${arc(progress)}\" fill=\"none\" stroke=\"var(--gold)\" stroke-width=\"2.1\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><line x1=\"${x}\" y1=\"${y}\" x2=\"${x}\" y2=\"94\" stroke=\"var(--gold)\" stroke-dasharray=\"3 4\" opacity=\".6\"/><circle cx=\"${x}\" cy=\"${y}\" r=\"7.5\" fill=\"var(--gold)\" stroke=\"var(--surface)\" stroke-width=\"1.5\"/>`:''}\n    <circle cx=\"18\" cy=\"94\" r=\"3\" fill=\"var(--muted)\"/><circle cx=\"322\" cy=\"94\" r=\"3\" fill=\"var(--muted)\"/>\n    <g fill=\"var(--muted)\" font-size=\"11\" font-family=\"inherit\"><text x=\"18\" y=\"112\">${riseLabel}</text><text x=\"322\" y=\"112\" text-anchor=\"end\">${setLabel}</text></g>\n  </svg>`:`<div class=\"os-empty\"><div class=\"os-missing-times\"><span>Sunrise · ${riseLabel}</span><span>Sunset · ${setLabel}</span></div>${valid&&up&&!finite(start.t)?'Sunrise has not been cached yet. The full chart will appear after the next sunrise.':'The full daylight interval is unavailable.'}</div>`;\n  return `<div class=\"oc oc-sun ${up?'os-day':'os-night'}\">\n    <div class=\"oc-head\"><div><div class=\"oc-label\">${title}</div><div class=\"oc-num\">${countdown}</div></div><ha-icon class=\"os-icon\" icon=\"mdi:${!valid?'sun-clock-outline':up?'weather-sunset-down':'weather-sunset-up'}\"></ha-icon></div>\n    <div class=\"os-chartlabel\"><span>${dateLabel} · daylight</span>${interval&&up?`<span>${Math.round(progress*100)}% elapsed</span>`:''}</div>\n    ${chart}\n    <div class=\"os-length\"><span>Daylight length</span><strong>${length}</strong></div>\n    <div class=\"oc-divider\"></div>\n    <div class=\"oc-row\"><div><div class=\"oc-label oc-icon-label\"><ha-icon icon=\"mdi:angle-acute\"></ha-icon>Solar elevation</div><div class=\"oc-value\">${fmt(el,1)}${finite(el)?'°':''}</div><div class=\"oc-desc\">${valid&&typeof a.rising==='boolean'?(a.rising?'Rising':'Falling'):''}</div></div>\n    <div><div class=\"oc-label oc-icon-label\"><ha-icon icon=\"mdi:compass-outline\"></ha-icon>Azimuth</div><div class=\"oc-value\">${fmt(az)}${finite(az)?'°':''} ${dir?`<span class=\"oc-unit\">· ${dir}</span>`:''}</div></div></div>\n    <div class=\"oc-foot\">Home Assistant Sun · schematic arc</div>\n  </div>`;\n]]]\n"
+        extra_styles: ".oc { box-sizing: border-box; width: 100%; padding: clamp(.8rem, 3vw, 1rem); color: var(--paper-ink, var(--primary-text-color)); --muted: var(--paper-muted, var(--secondary-text-color)); --line: var(--paper-line, var(--divider-color)); --gold: var(--paper-gold, #d9aa63); --moon: var(--paper-teal, #91b9bf); --tile: var(--paper-tile, var(--card-background-color)); font-family: inherit; text-align: left; }\n.oc * { box-sizing: border-box; }\n.oc-label { color: var(--muted); font-size: .76rem; font-weight: 550; line-height: 1.3; }\n.oc-title { font-size: 1.2rem; font-weight: 720; line-height: 1.2; margin-top: .2rem; overflow-wrap: anywhere; }\n.oc-num { font-size: 1.8rem; line-height: 1; font-weight: 730; font-variant-numeric: tabular-nums; letter-spacing: -.04em; }\n.oc-unit { font-size: .8rem; font-weight: 500; color: var(--muted); margin-left: .2rem; }\n.oc-desc { font-size: .83rem; color: var(--muted); line-height: 1.4; margin-top: .35rem; }\n.oc-divider { border-top: 1px solid var(--line); margin: .8rem 0; }\n.oc-row { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: .8rem; }\n.oc-row > div + div { border-left: 1px solid var(--line); padding-left: .8rem; }\n.oc-value { font-weight: 700; font-size: 1.15rem; line-height: 1.2; font-variant-numeric: tabular-nums; margin-top: .25rem; }\n.oc-head { display: flex; gap: .7rem; align-items: center; justify-content: space-between; }\n.oc-head > div { min-width: 0; }\n.oc svg { display: block; max-width: 100%; }\n.oc-icon-label { display: flex; align-items: center; justify-content: flex-start; gap: .3rem; }\n.oc-icon-label ha-icon { --mdc-icon-size: 1rem; width: 1rem; height: 1rem; flex: 0 0 1rem; color: var(--gold); margin: 0; }\n.oc-foot { font-size: .68rem; color: var(--muted); margin-top: .5rem; text-align: right; }\n\n.oc-sun { --surface: var(--paper-surface, var(--card-background-color)); }\n.oc-num { margin-top: .45rem; color: var(--gold); font-size: clamp(1.55rem, 6vw, 2.15rem); line-height: 1.14; letter-spacing: -.035em; }\n.os-night .oc-num, .os-night .os-icon { color: var(--moon); }\n.os-icon { color: var(--gold); --mdc-icon-size: 2rem; width: 2rem; height: 2rem; flex: none; }\n.os-chartlabel { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; margin-top: 1rem; font-size: .72rem; color: var(--muted); }\n.os-arc { width: 100%; height: auto; margin: .15rem 0 .2rem; }\n.os-length { display: flex; justify-content: space-between; align-items: baseline; gap: .45rem; font-size: .84rem; color: var(--muted); }\n.os-length strong { color: var(--paper-ink, var(--primary-text-color)); font-weight: 650; font-variant-numeric: tabular-nums; text-align: right; }\n.os-missing-times { display: flex; justify-content: space-between; gap: .6rem; margin-bottom: .5rem; }\n.os-empty { padding: 1rem 0; font-size: .8rem; color: var(--muted); }\n.oc-row > div { min-width: 0; }\n.oc-unit { white-space: nowrap; }\n.oc-icon-label { justify-content: flex-start; }\n.oc-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center;  }\n.oc-head .os-icon {\n  margin: 0 !important;\n  --mdc-icon-size: 2rem !important;\n  justify-self: end;\n}\n"
+      grid_options:
+        columns: 12
+  - type: grid
+    cards:
+    - type: heading
+      heading: Climate
+      heading_style: title
+      icon: mdi:thermostat
+      tap_action:
+        action: navigate
+        navigation_path: /dashboard-home/climate
+    - type: grid
+      columns: 2
+      square: false
+      cards:
+      - type: tile
+        entity: climate.office_office_mwhma06c2as1_air_conditioner
+        name: Office AC
+        color: blue
+        features:
+        - type: target-temperature
+        grid_options:
+          columns: 12
+      - type: tile
+        entity: climate.living_room_u_living_room_mwhma18c2as1_air_conditioner
+        name: Living Room AC
+        color: blue
+        features:
+        - type: target-temperature
+        grid_options:
+          columns: 12
+      - type: tile
+        entity: climate.master_bedroom_master_bedroom_mwhma06c2as1_air_conditioner
+        name: Master Bedroom AC
+        color: blue
+        features:
+        - type: target-temperature
+        grid_options:
+          columns: 12
+      - type: tile
+        entity: climate.gaming_room_gaming_room_mwhma06c2as1_air_conditioner
+        name: Gaming Room AC
+        color: blue
+        features:
+        - type: target-temperature
+        grid_options:
+          columns: 12
+      grid_options:
+        columns: 12
+    - type: heading
+      heading: Air Quality
+      heading_style: subtitle
+      icon: mdi:air-filter
+    - type: custom:outlined-weather-card
+      air_only: true
+      grid_options:
+        columns: 12
+- type: sections
+  max_columns: 2
+  title: Rooms
+  path: rooms
+  icon: mdi:floor-plan
+  sections:
+  - type: grid
+    cards:
+    - type: heading
+      heading: Upper
+      heading_style: title
+      icon: mdi:home-floor-2
+    - type: conditional
+      conditions:
+      - condition: screen
+        media_query: '(min-width: 768px)'
+      card:
+        type: custom:auto-entities
+        show_empty: false
+        card:
+          type: grid
+          columns: 3
+          square: false
+        card_param: cards
+        filter:
+          template: "{%- set nav_paths = {'living_room': '/dashboard-home/room-living-u', 'office': '/dashboard-home/room-office', 'bedroom': '/dashboard-home/room-master-bedroom', 'gaming_room': '/dashboard-home/room-gaming-room', 'living_room_g': '/dashboard-home/room-living-g', 'entrance': '/dashboard-home/room-entrance', 'guest_washroom': '/dashboard-home/room-guest-washroom', 'garage': '/dashboard-home/room-garage', 'guest_bedroom_g': '/dashboard-home/room-guest-bedroom-g'} -%}\n{%- set no_motion = ['living_room', 'living_room_g'] -%}\n{%- set pairs = namespace(items=[]) -%}\n{%- for a in floor_areas('upstairs') -%}\n  {%- set pairs.items = pairs.items + [(area_name(a) | lower, a)] -%}\n{%- endfor -%}\n{%- set ns = namespace(cards=[]) -%}\n{%- for _, a in pairs.items | sort -%}\n  {%- set alerts = ['moisture', 'door', 'window', 'occupancy'] if a in no_motion else ['moisture', 'door', 'window', 'motion', 'occupancy'] -%}\n  {%- set card = {'type': 'area', 'area': a, 'display_type': 'picture', 'alert_classes': alerts, 'sensor_classes': ['temperature', 'humidity']} -%}\n  {%- if a in nav_paths -%}\n    {%- set card = dict(card, navigation_path=nav_paths[a]) -%}\n  {%- endif -%}\n  {%- set ns.cards = ns.cards + [card] -%}\n{%- endfor -%}\n{{ ns.cards | tojson }}"
+        grid_options:
+          columns: 12
+    - type: conditional
+      conditions:
+      - condition: screen
+        media_query: '(max-width: 767px)'
+      card:
+        type: custom:auto-entities
+        show_empty: false
+        card:
+          type: grid
+          columns: 2
+          square: false
+        card_param: cards
+        filter:
+          template: "{%- set nav_paths = {'living_room': '/dashboard-home/room-living-u', 'office': '/dashboard-home/room-office', 'bedroom': '/dashboard-home/room-master-bedroom', 'gaming_room': '/dashboard-home/room-gaming-room', 'living_room_g': '/dashboard-home/room-living-g', 'entrance': '/dashboard-home/room-entrance', 'guest_washroom': '/dashboard-home/room-guest-washroom', 'garage': '/dashboard-home/room-garage', 'guest_bedroom_g': '/dashboard-home/room-guest-bedroom-g'} -%}\n{%- set no_motion = ['living_room', 'living_room_g'] -%}\n{%- set pairs = namespace(items=[]) -%}\n{%- for a in floor_areas('upstairs') -%}\n  {%- set pairs.items = pairs.items + [(area_name(a) | lower, a)] -%}\n{%- endfor -%}\n{%- set ns = namespace(cards=[]) -%}\n{%- for _, a in pairs.items | sort -%}\n  {%- set alerts = ['moisture', 'door', 'window', 'occupancy'] if a in no_motion else ['moisture', 'door', 'window', 'motion', 'occupancy'] -%}\n  {%- set card = {'type': 'area', 'area': a, 'display_type': 'picture', 'alert_classes': alerts, 'sensor_classes': ['temperature', 'humidity']} -%}\n  {%- if a in nav_paths -%}\n    {%- set card = dict(card, navigation_path=nav_paths[a]) -%}\n  {%- endif -%}\n  {%- set ns.cards = ns.cards + [card] -%}\n{%- endfor -%}\n{{ ns.cards | tojson }}"
+        grid_options:
+          columns: 12
+  - type: grid
+    cards:
+    - type: heading
+      heading: Ground
+      heading_style: title
+      icon: mdi:home-floor-1
+    - type: conditional
+      conditions:
+      - condition: screen
+        media_query: '(min-width: 768px)'
+      card:
+        type: custom:auto-entities
+        show_empty: false
+        card:
+          type: grid
+          columns: 3
+          square: false
+        card_param: cards
+        filter:
+          template: "{%- set nav_paths = {'living_room': '/dashboard-home/room-living-u', 'office': '/dashboard-home/room-office', 'bedroom': '/dashboard-home/room-master-bedroom', 'gaming_room': '/dashboard-home/room-gaming-room', 'living_room_g': '/dashboard-home/room-living-g', 'entrance': '/dashboard-home/room-entrance', 'guest_washroom': '/dashboard-home/room-guest-washroom', 'garage': '/dashboard-home/room-garage', 'guest_bedroom_g': '/dashboard-home/room-guest-bedroom-g'} -%}\n{%- set no_motion = ['living_room', 'living_room_g'] -%}\n{%- set pairs = namespace(items=[]) -%}\n{%- for a in floor_areas('downstairs') -%}\n  {%- set pairs.items = pairs.items + [(area_name(a) | lower, a)] -%}\n{%- endfor -%}\n{%- set ns = namespace(cards=[]) -%}\n{%- for _, a in pairs.items | sort -%}\n  {%- set alerts = ['moisture', 'door', 'window', 'occupancy'] if a in no_motion else ['moisture', 'door', 'window', 'motion', 'occupancy'] -%}\n  {%- set card = {'type': 'area', 'area': a, 'display_type': 'picture', 'alert_classes': alerts, 'sensor_classes': ['temperature', 'humidity']} -%}\n  {%- if a in nav_paths -%}\n    {%- set card = dict(card, navigation_path=nav_paths[a]) -%}\n  {%- endif -%}\n  {%- set ns.cards = ns.cards + [card] -%}\n{%- endfor -%}\n{{ ns.cards | tojson }}"
+        grid_options:
+          columns: 12
+    - type: conditional
+      conditions:
+      - condition: screen
+        media_query: '(max-width: 767px)'
+      card:
+        type: custom:auto-entities
+        show_empty: false
+        card:
+          type: grid
+          columns: 2
+          square: false
+        card_param: cards
+        filter:
+          template: "{%- set nav_paths = {'living_room': '/dashboard-home/room-living-u', 'office': '/dashboard-home/room-office', 'bedroom': '/dashboard-home/room-master-bedroom', 'gaming_room': '/dashboard-home/room-gaming-room', 'living_room_g': '/dashboard-home/room-living-g', 'entrance': '/dashboard-home/room-entrance', 'guest_washroom': '/dashboard-home/room-guest-washroom', 'garage': '/dashboard-home/room-garage', 'guest_bedroom_g': '/dashboard-home/room-guest-bedroom-g'} -%}\n{%- set no_motion = ['living_room', 'living_room_g'] -%}\n{%- set pairs = namespace(items=[]) -%}\n{%- for a in floor_areas('downstairs') -%}\n  {%- set pairs.items = pairs.items + [(area_name(a) | lower, a)] -%}\n{%- endfor -%}\n{%- set ns = namespace(cards=[]) -%}\n{%- for _, a in pairs.items | sort -%}\n  {%- set alerts = ['moisture', 'door', 'window', 'occupancy'] if a in no_motion else ['moisture', 'door', 'window', 'motion', 'occupancy'] -%}\n  {%- set card = {'type': 'area', 'area': a, 'display_type': 'picture', 'alert_classes': alerts, 'sensor_classes': ['temperature', 'humidity']} -%}\n  {%- if a in nav_paths -%}\n    {%- set card = dict(card, navigation_path=nav_paths[a]) -%}\n  {%- endif -%}\n  {%- set ns.cards = ns.cards + [card] -%}\n{%- endfor -%}\n{{ ns.cards | tojson }}"
+        grid_options:
+          columns: 12
+  - type: grid
+    cards:
+    - type: conditional
+      conditions:
+      - condition: screen
+        media_query: '(min-width: 768px)'
+      card:
+        type: custom:auto-entities
+        show_empty: false
+        card:
+          type: vertical-stack
+        card_param: cards
+        filter:
+          template: "{%- set known_floors = ['upstairs', 'downstairs'] -%}\n{%- set assigned = namespace(areas=[]) -%}\n{%- set ns = namespace(cards=[]) -%}\n{%- for f in floors() -%}\n  {%- set f_areas = floor_areas(f) | list -%}\n  {%- set assigned.areas = assigned.areas + f_areas -%}\n  {%- if f not in known_floors and f_areas | length > 0 -%}\n    {%- set pairs = namespace(items=[]) -%}\n    {%- for a in f_areas -%}\n      {%- set pairs.items = pairs.items + [(area_name(a) | lower, a)] -%}\n    {%- endfor -%}\n    {%- set room_cards = namespace(items=[]) -%}\n    {%- for _, a in pairs.items | sort -%}\n      {%- set room_cards.items = room_cards.items + [{'type': 'area', 'area': a, 'display_type': 'picture', 'alert_classes': ['moisture', 'door', 'window', 'motion', 'occupancy'], 'sensor_classes': ['temperature', 'humidity']}] -%}\n    {%- endfor -%}\n    {%- set ns.cards = ns.cards + [{'type': 'heading', 'heading': floor_name(f), 'heading_style': 'title', 'icon': 'mdi:layers'}, {'type': 'grid', 'columns': 3, 'square': false, 'cards': room_cards.items}] -%}\n  {%- endif -%}\n{%- endfor -%}\n{%- set unassigned = namespace(items=[]) -%}\n{%- for a in areas() if a not in assigned.areas -%}\n  {%- set unassigned.items = unassigned.items + [(area_name(a) | lower, a)] -%}\n{%- endfor -%}\n{%- if unassigned.items | length > 0 -%}\n  {%- set room_cards = namespace(items=[]) -%}\n  {%- for _, a in unassigned.items | sort -%}\n    {%- set room_cards.items = room_cards.items + [{'type': 'area', 'area': a, 'display_type': 'picture', 'alert_classes': ['moisture', 'door', 'window', 'motion', 'occupancy'], 'sensor_classes': ['temperature', 'humidity']}] -%}\n  {%- endfor -%}\n  {%- set ns.cards = ns.cards + [{'type': 'heading', 'heading': 'Other', 'heading_style': 'title', 'icon': 'mdi:floor-plan'}, {'type': 'grid', 'columns': 3, 'square': false, 'cards': room_cards.items}] -%}\n{%- endif -%}\n{{ ns.cards | tojson }}"
+        grid_options:
+          columns: 12
+    - type: conditional
+      conditions:
+      - condition: screen
+        media_query: '(max-width: 767px)'
+      card:
+        type: custom:auto-entities
+        show_empty: false
+        card:
+          type: vertical-stack
+        card_param: cards
+        filter:
+          template: "{%- set known_floors = ['upstairs', 'downstairs'] -%}\n{%- set assigned = namespace(areas=[]) -%}\n{%- set ns = namespace(cards=[]) -%}\n{%- for f in floors() -%}\n  {%- set f_areas = floor_areas(f) | list -%}\n  {%- set assigned.areas = assigned.areas + f_areas -%}\n  {%- if f not in known_floors and f_areas | length > 0 -%}\n    {%- set pairs = namespace(items=[]) -%}\n    {%- for a in f_areas -%}\n      {%- set pairs.items = pairs.items + [(area_name(a) | lower, a)] -%}\n    {%- endfor -%}\n    {%- set room_cards = namespace(items=[]) -%}\n    {%- for _, a in pairs.items | sort -%}\n      {%- set room_cards.items = room_cards.items + [{'type': 'area', 'area': a, 'display_type': 'picture', 'alert_classes': ['moisture', 'door', 'window', 'motion', 'occupancy'], 'sensor_classes': ['temperature', 'humidity']}] -%}\n    {%- endfor -%}\n    {%- set ns.cards = ns.cards + [{'type': 'heading', 'heading': floor_name(f), 'heading_style': 'title', 'icon': 'mdi:layers'}, {'type': 'grid', 'columns': 2, 'square': false, 'cards': room_cards.items}] -%}\n  {%- endif -%}\n{%- endfor -%}\n{%- set unassigned = namespace(items=[]) -%}\n{%- for a in areas() if a not in assigned.areas -%}\n  {%- set unassigned.items = unassigned.items + [(area_name(a) | lower, a)] -%}\n{%- endfor -%}\n{%- if unassigned.items | length > 0 -%}\n  {%- set room_cards = namespace(items=[]) -%}\n  {%- for _, a in unassigned.items | sort -%}\n    {%- set room_cards.items = room_cards.items + [{'type': 'area', 'area': a, 'display_type': 'picture', 'alert_classes': ['moisture', 'door', 'window', 'motion', 'occupancy'], 'sensor_classes': ['temperature', 'humidity']}] -%}\n  {%- endfor -%}\n  {%- set ns.cards = ns.cards + [{'type': 'heading', 'heading': 'Other', 'heading_style': 'title', 'icon': 'mdi:floor-plan'}, {'type': 'grid', 'columns': 2, 'square': false, 'cards': room_cards.items}] -%}\n{%- endif -%}\n{{ ns.cards | tojson }}"
+        grid_options:
+          columns: 12
+- type: sections
+  max_columns: 1
+  title: 3D Home
+  path: home-3d
+  icon: mdi:home-floor-3
+  sections:
+  - type: grid
+    cards:
+    - type: custom:homeslice-card
+      house: home
+      interactive: true
+- type: sections
+  max_columns: 3
+  title: Climate & Air
+  path: climate
+  icon: mdi:home-thermometer
+  sections:
+  - type: grid
+    cards:
+    - type: heading
+      heading: Weather
+      heading_style: title
+      icon: mdi:weather-partly-cloudy
+    - type: custom:origami-weather
+      weather_entity: weather.forecast_home
+      color_mode: theme
+      card_height: 160px
+      card_padding: '0'
+      sun_size: 30
+      moon_size: 30
+      sun_moon_x: dynamic
+      cloud_effects: false
+      background_mode: images
+      weather_image_path: diorama/light/
+      weather_image_path_dark: diorama/dark/
+      weather_image_type: webp
+      weather_image_front: true
+      background_thresholds:
+      - value: sunny
+        color: '#eee5d7'
+        color_dark: '#453728'
+      - value: partlycloudy
+        color: '#dee9ef'
+        color_dark: '#2f3e46'
+      - value: cloudy
+        color: '#e2e5e7'
+        color_dark: '#35393c'
+      - value: fog
+        color: '#e8e7e5'
+        color_dark: '#312f2e'
+      - value: rainy
+        color: '#d9e1ea'
+        color_dark: '#2f3946'
+      - value: pouring
+        color: '#d7dde4'
+        color_dark: '#2d363f'
+      - value: lightning
+        color: '#e5dfe8'
+        color_dark: '#3f3743'
+      - value: lightning-rainy
+        color: '#dfdbe2'
+        color_dark: '#37313c'
+      - value: hail
+        color: '#d3dfdf'
+        color_dark: '#293838'
+      - value: snowy
+        color: '#e5eaec'
+        color_dark: '#344043'
+      - value: snowy-rainy
+        color: '#dde2e5'
+        color_dark: '#383d41'
+      - value: windy
+        color: '#dce6e3'
+        color_dark: '#2f3f3c'
+      - value: windy-variant
+        color: '#dae1de'
+        color_dark: '#2f3936'
+      - value: clear-night
+        color: '#e0e3ed'
+        color_dark: '#2b2f40'
+      - value: exceptional
+        color: '#eadad3'
+        color_dark: '#47332c'
+      visibility_fade: true
+      remember_switches: true
+      card_tap_action:
+        action: toggle
+        entity: origami.forecast
+      css: '#weather-bg > img { object-position: right bottom; }
+
+        /* On a wide screen, the heading above the card sets the space */
+
+        @media (min-width: 768px) { :host { margin: 0px 0px 0px 0px !important; } }
+
+        '
+      button_containers:
+      - name: Now
+        padding: var(--ha-space-4, 16px) var(--ha-space-4, 16px) var(--ha-space-4, 16px) calc(var(--ha-space-4, 16px) + 4px)
+        visibility:
+        - condition: state
+          entity: origami.forecast
+          state: 'off'
+        buttons:
+        - name: Temperature and condition
+          entity: weather.forecast_home
+          style: vertical
+          inner_gap: 6px
+          elements:
+          - type: text
+            size: 12px
+            weight: '500'
+            overflow: wrap
+          - type: text
+            attribute: temperature
+            size: 40px
+            weight: '700'
+            precision: 0
+            format: °
+      - name: Days
+        position: custom
+        position_anchor: top-left
+        position_x: '0'
+        position_y: '0'
+        custom_width: 100%
+        padding: 44px max(0px, calc(63.5px - 12.5cqw))
+        layout: horizontal-scroll
+        scroll_count: 5
+        row_height: 100%
+        align_items: stretch
+        gap: '0'
+        align: center
+        scroll_fade: true
+        scroll_fade_size: 48px
+        background: true
+        grouped: true
+        border: none
+        blurred_background: true
+        background_blur: 16
+        background_color: 'color-mix(in srgb, var(--origami-card-bg-color, var(--ha-card-background, var(--card-background-color, #fff))) 30%, transparent)'
+        button_style: vertical
+        button_gap: 5px
+        button_text_size: 12px
+        button_icon_size: 28px
+        visibility:
+        - condition: state
+          entity: origami.forecast
+          state: 'on'
+        buttons:
+        - name: Today
+          entity: weather.forecast_home
+          forecast: daily
+          forecast_offset: 0
+          tap_action:
+            action: toggle
+            entity: origami.forecast
+          elements:
+          - type: text
+            attribute: datetime
+            format: '%a'
+            weight: '500'
+          - type: icon
+            icon: weather
+            margin: 5px 0 4px
+          - type: text
+            attribute: temperature
+            format: °
+            size: 15px
+            weight: '700'
+          - type: text
+            attribute: templow
+            format: °
+            size: 13px
+            weight: '500'
+          - type: bar
+            bar_shape: curve
+            bar_height: 2px
+            bar_color: color-mix(in srgb, currentColor 22%, transparent)
+            margin: -75px 0 0
+            bar_values:
+            - attribute: temperature
+              marker_size: 28px
+              marker_gap: true
+        - name: Tomorrow
+          entity: weather.forecast_home
+          forecast: daily
+          forecast_offset: 1
+          tap_action:
+            action: toggle
+            entity: origami.forecast
+          elements:
+          - type: text
+            attribute: datetime
+            format: '%a'
+            weight: '500'
+          - type: icon
+            icon: weather
+            margin: 5px 0 4px
+          - type: text
+            attribute: temperature
+            format: °
+            size: 15px
+            weight: '700'
+          - type: text
+            attribute: templow
+            format: °
+            size: 13px
+            weight: '500'
+          - type: bar
+            bar_shape: curve
+            bar_height: 2px
+            bar_color: color-mix(in srgb, currentColor 22%, transparent)
+            margin: -75px 0 0
+            bar_values:
+            - attribute: temperature
+              marker_size: 28px
+              marker_gap: true
+        - name: In 2 days
+          entity: weather.forecast_home
+          forecast: daily
+          forecast_offset: 2
+          tap_action:
+            action: toggle
+            entity: origami.forecast
+          elements:
+          - type: text
+            attribute: datetime
+            format: '%a'
+            weight: '500'
+          - type: icon
+            icon: weather
+            margin: 5px 0 4px
+          - type: text
+            attribute: temperature
+            format: °
+            size: 15px
+            weight: '700'
+          - type: text
+            attribute: templow
+            format: °
+            size: 13px
+            weight: '500'
+          - type: bar
+            bar_shape: curve
+            bar_height: 2px
+            bar_color: color-mix(in srgb, currentColor 22%, transparent)
+            margin: -75px 0 0
+            bar_values:
+            - attribute: temperature
+              marker_size: 28px
+              marker_gap: true
+        - name: In 3 days
+          entity: weather.forecast_home
+          forecast: daily
+          forecast_offset: 3
+          tap_action:
+            action: toggle
+            entity: origami.forecast
+          elements:
+          - type: text
+            attribute: datetime
+            format: '%a'
+            weight: '500'
+          - type: icon
+            icon: weather
+            margin: 5px 0 4px
+          - type: text
+            attribute: temperature
+            format: °
+            size: 15px
+            weight: '700'
+          - type: text
+            attribute: templow
+            format: °
+            size: 13px
+            weight: '500'
+          - type: bar
+            bar_shape: curve
+            bar_height: 2px
+            bar_color: color-mix(in srgb, currentColor 22%, transparent)
+            margin: -75px 0 0
+            bar_values:
+            - attribute: temperature
+              marker_size: 28px
+              marker_gap: true
+        - name: In 4 days
+          entity: weather.forecast_home
+          forecast: daily
+          forecast_offset: 4
+          tap_action:
+            action: toggle
+            entity: origami.forecast
+          elements:
+          - type: text
+            attribute: datetime
+            format: '%a'
+            weight: '500'
+          - type: icon
+            icon: weather
+            margin: 5px 0 4px
+          - type: text
+            attribute: temperature
+            format: °
+            size: 15px
+            weight: '700'
+          - type: text
+            attribute: templow
+            format: °
+            size: 13px
+            weight: '500'
+          - type: bar
+            bar_shape: curve
+            bar_height: 2px
+            bar_color: color-mix(in srgb, currentColor 22%, transparent)
+            margin: -75px 0 0
+            bar_values:
+            - attribute: temperature
+              marker_size: 28px
+              marker_gap: true
+        - name: In 5 days
+          entity: weather.forecast_home
+          forecast: daily
+          forecast_offset: 5
+          tap_action:
+            action: toggle
+            entity: origami.forecast
+          elements:
+          - type: text
+            attribute: datetime
+            format: '%a'
+            weight: '500'
+          - type: icon
+            icon: weather
+            margin: 5px 0 4px
+          - type: text
+            attribute: temperature
+            format: °
+            size: 15px
+            weight: '700'
+          - type: text
+            attribute: templow
+            format: °
+            size: 13px
+            weight: '500'
+          - type: bar
+            bar_shape: curve
+            bar_height: 2px
+            bar_color: color-mix(in srgb, currentColor 22%, transparent)
+            margin: -75px 0 0
+            bar_values:
+            - attribute: temperature
+              marker_size: 28px
+              marker_gap: true
+        - name: In 6 days
+          entity: weather.forecast_home
+          forecast: daily
+          forecast_offset: 6
+          tap_action:
+            action: toggle
+            entity: origami.forecast
+          elements:
+          - type: text
+            attribute: datetime
+            format: '%a'
+            weight: '500'
+          - type: icon
+            icon: weather
+            margin: 5px 0 4px
+          - type: text
+            attribute: temperature
+            format: °
+            size: 15px
+            weight: '700'
+          - type: text
+            attribute: templow
+            format: °
+            size: 13px
+            weight: '500'
+          - type: bar
+            bar_shape: curve
+            bar_height: 2px
+            bar_color: color-mix(in srgb, currentColor 22%, transparent)
+            margin: -75px 0 0
+            bar_values:
+            - attribute: temperature
+              marker_size: 28px
+              marker_gap: true
+        - name: In 7 days
+          entity: weather.forecast_home
+          forecast: daily
+          forecast_offset: 7
+          tap_action:
+            action: toggle
+            entity: origami.forecast
+          elements:
+          - type: text
+            attribute: datetime
+            format: '%a'
+            weight: '500'
+          - type: icon
+            icon: weather
+            margin: 5px 0 4px
+          - type: text
+            attribute: temperature
+            format: °
+            size: 15px
+            weight: '700'
+          - type: text
+            attribute: templow
+            format: °
+            size: 13px
+            weight: '500'
+          - type: bar
+            bar_shape: curve
+            bar_height: 2px
+            bar_color: color-mix(in srgb, currentColor 22%, transparent)
+            margin: -75px 0 0
+            bar_values:
+            - attribute: temperature
+              marker_size: 28px
+              marker_gap: true
+        - name: In 8 days
+          entity: weather.forecast_home
+          forecast: daily
+          forecast_offset: 8
+          tap_action:
+            action: toggle
+            entity: origami.forecast
+          elements:
+          - type: text
+            attribute: datetime
+            format: '%a'
+            weight: '500'
+          - type: icon
+            icon: weather
+            margin: 5px 0 4px
+          - type: text
+            attribute: temperature
+            format: °
+            size: 15px
+            weight: '700'
+          - type: text
+            attribute: templow
+            format: °
+            size: 13px
+            weight: '500'
+          - type: bar
+            bar_shape: curve
+            bar_height: 2px
+            bar_color: color-mix(in srgb, currentColor 22%, transparent)
+            margin: -75px 0 0
+            bar_values:
+            - attribute: temperature
+              marker_size: 28px
+              marker_gap: true
+        - name: In 9 days
+          entity: weather.forecast_home
+          forecast: daily
+          forecast_offset: 9
+          tap_action:
+            action: toggle
+            entity: origami.forecast
+          elements:
+          - type: text
+            attribute: datetime
+            format: '%a'
+            weight: '500'
+          - type: icon
+            icon: weather
+            margin: 5px 0 4px
+          - type: text
+            attribute: temperature
+            format: °
+            size: 15px
+            weight: '700'
+          - type: text
+            attribute: templow
+            format: °
+            size: 13px
+            weight: '500'
+          - type: bar
+            bar_shape: curve
+            bar_height: 2px
+            bar_color: color-mix(in srgb, currentColor 22%, transparent)
+            margin: -75px 0 0
+            bar_values:
+            - attribute: temperature
+              marker_size: 28px
+              marker_gap: true
+      grid_options:
+        columns: 12
+    - type: grid
+      columns: 2
+      square: false
+      cards:
+      - type: custom:button-card
+        entity: sensor.moon_phase
+        show_name: false
+        show_state: false
+        show_icon: false
+        tap_action:
+          action: more-info
+        hold_action:
+          action: none
+        styles:
+          grid:
+          - grid-template-areas: '"content"'
+          - grid-template-columns: minmax(0, 1fr)
+          card:
+          - padding: 0
+          - border-radius: 1.25rem
+          - background: var(--paper-surface, var(--card-background-color))
+          - border: 1px solid var(--paper-line, var(--divider-color))
+          - box-shadow: none
+          - color: var(--paper-ink, var(--primary-text-color))
+          custom_fields:
+            content:
+            - width: 100%
+            - min-width: 0
+            - text-align: left
+            - white-space: normal
+        custom_fields:
+          content: "[[[\n  const markup = (parts, ...values) => parts.reduce((out, part, i) => out + part + (i < values.length ? (Array.isArray(values[i]) ? values[i].join(\"\") : values[i]) : \"\"), \"\");\n\n  const phases = [\n   ['new_moon','New moon','The Moon is mostly dark from Earth.','New moon'],\n   ['waxing_crescent','Waxing crescent','The lit portion is growing.','Waxing crescent'],\n   ['first_quarter','First quarter','About half of the disk is illuminated.','First quarter'],\n   ['waxing_gibbous','Waxing gibbous','Most of the disk is illuminated.','Waxing gibbous'],\n   ['full_moon','Full moon','The disk is almost fully illuminated.','Full moon'],\n   ['waning_gibbous','Waning gibbous','The lit portion is shrinking.','Waning gibbous'],\n   ['last_quarter','Last quarter','About half of the disk is illuminated.','Last quarter'],\n   ['waning_crescent','Waning crescent','The lit crescent is getting thinner.','Waning crescent']\n  ];\n  const i = phases.findIndex(p=>p[0]===entity?.state);\n  const p=phases[i];\n  // Representative phase shapes only, no quantitative illumination calculation.\n  const disk = index => {\n   const dark='var(--om-dark)', light='var(--om-light)';\n   let lit='';\n   if(index===4) lit=markup`<circle cx=\"40\" cy=\"40\" r=\"36\" fill=\"${light}\"/>`;\n   else if(index>0 && index<8){\n     const phase=index>4?8-index:index;\n     const rx=phase===2?0:25.46;\n     const terminator=phase===2?'L40 4':`A${rx} 36 0 0 ${phase===1?0:1} 40 4`;\n     lit=markup`<g transform=\"${index>4?'translate(80 0) scale(-1 1)':''}\"><path d=\"M40 4 A36 36 0 0 1 40 76 ${terminator} Z\" fill=\"${light}\"/></g>`;\n   }\n   return markup`<svg viewBox=\"0 0 80 80\" aria-hidden=\"true\"><circle cx=\"40\" cy=\"40\" r=\"36\" fill=\"${dark}\"/>${lit}<circle cx=\"40\" cy=\"40\" r=\"36\" fill=\"none\" stroke=\"var(--muted)\" stroke-opacity=\".55\" stroke-width=\"1\"/></svg>`;\n  };\n  return markup`<div class=\"oc oc-moon\">\n   <div class=\"oc-head om-head\">\n     <div><div class=\"oc-label\">Current phase</div><div class=\"oc-title\">${p?p[1]:'Data unavailable'}</div><div class=\"oc-desc\">${p?p[2]:'Check the Moon Phase sensor.'}</div></div>\n     <div class=\"om-main\">${i>=0?disk(i):markup`<ha-icon icon=\"mdi:moon-waning-crescent\"></ha-icon>`}</div>\n   </div>\n   <div class=\"oc-divider\"></div>\n   <div class=\"oc-label\">Lunar cycle</div>\n   <div class=\"om-cycle\">${phases.map((phase,j)=>markup`<div class=\"om-step ${i===j?'active':''}\" title=\"${phase[3]}\" aria-label=\"${phase[3]}${i===j?', current phase':''}\">${disk(j)}<span></span></div>`)}</div>\n   <div class=\"om-labels\"><span>New moon</span><span>Full moon</span><span>Waning</span></div>\n   <div class=\"oc-divider\"></div>\n   <div class=\"oc-row\"><div><div class=\"oc-label\">Next phase</div><div class=\"om-next\">${i>=0?phases[(i+1)%8][1]:'—'}</div></div><div><div class=\"oc-label\">Cycle status</div><div class=\"om-next\">${i<0?'—':i===0?'New cycle':i===4?'Full moon':i<4?'Waxing':'Waning'}</div></div></div>\n   <div class=\"oc-foot\">Schematic phases · Home Assistant Moon</div>\n  </div>`;\n]]]\n"
+        extra_styles: '.oc { box-sizing: border-box; width: 100%; padding: clamp(.8rem, 3vw, 1rem); color: var(--paper-ink, var(--primary-text-color)); --muted: var(--paper-muted, var(--secondary-text-color)); --line: var(--paper-line, var(--divider-color)); --gold: var(--paper-gold, #d9aa63); --moon: var(--paper-teal, #91b9bf); --tile: var(--paper-tile, var(--card-background-color)); font-family: inherit; text-align: left; }
+
+          .oc * { box-sizing: border-box; }
+
+          .oc-label { color: var(--muted); font-size: .76rem; font-weight: 550; line-height: 1.3; }
+
+          .oc-title { font-size: 1.2rem; font-weight: 720; line-height: 1.2; margin-top: .2rem; overflow-wrap: anywhere; }
+
+          .oc-num { font-size: 1.8rem; line-height: 1; font-weight: 730; font-variant-numeric: tabular-nums; letter-spacing: -.04em; }
+
+          .oc-unit { font-size: .8rem; font-weight: 500; color: var(--muted); margin-left: .2rem; }
+
+          .oc-desc { font-size: .83rem; color: var(--muted); line-height: 1.4; margin-top: .35rem; }
+
+          .oc-divider { border-top: 1px solid var(--line); margin: .8rem 0; }
+
+          .oc-row { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: .8rem; }
+
+          .oc-row > div + div { border-left: 1px solid var(--line); padding-left: .8rem; }
+
+          .oc-value { font-weight: 700; font-size: 1.15rem; line-height: 1.2; font-variant-numeric: tabular-nums; margin-top: .25rem; }
+
+          .oc-head { display: flex; gap: .7rem; align-items: center; justify-content: space-between; }
+
+          .oc-head > div { min-width: 0; }
+
+          .oc svg { display: block; max-width: 100%; }
+
+          .oc-icon-label { display: flex; align-items: center; justify-content: flex-start; gap: .3rem; }
+
+          .oc-icon-label ha-icon { --mdc-icon-size: 1rem; width: 1rem; height: 1rem; flex: 0 0 1rem; color: var(--gold); margin: 0; }
+
+          .oc-foot { font-size: .68rem; color: var(--muted); margin-top: .5rem; text-align: right; }
+
+
+          .oc-moon { --om-dark: color-mix(in srgb, var(--paper-ink, var(--primary-text-color)) 11%, var(--paper-surface, var(--card-background-color))); --om-light: var(--paper-ink, var(--primary-text-color)); }
+
+          .om-main { flex: 0 0 clamp(4.4rem, 23vw, 6.4rem); width: clamp(4.4rem, 23vw, 6.4rem); color: var(--muted); text-align: center; }
+
+          .om-main svg { width: 100%; }
+
+          .om-main ha-icon { --mdc-icon-size: 3rem; }
+
+          .om-cycle { display: grid; grid-template-columns: repeat(8,minmax(0,1fr)); gap: .28rem; margin-top: .55rem; align-items: center; }
+
+          .om-step { min-width: 0; display: flex; flex-direction: column; align-items: center; gap: .25rem; opacity: .65; }
+
+          .om-step.active { opacity: 1; }
+
+          .om-step svg { width: 100%; max-width: 2.2rem; }
+
+          .om-step span { display: block; height: .22rem; width: .22rem; border-radius: 50%; background: transparent; }
+
+          .om-step.active span { background: var(--moon); width: .9rem; border-radius: 1rem; }
+
+          .om-labels { display: flex; justify-content: space-between; color: var(--muted); font-size: .65rem; margin-top: .2rem; }
+
+          .om-next { font-size: .96rem; font-weight: 680; margin-top: .25rem; overflow-wrap: anywhere; }
+
+          '
+      - type: custom:button-card
+        entity: sun.sun
+        show_name: false
+        show_state: false
+        show_icon: false
+        tap_action:
+          action: more-info
+        hold_action:
+          action: none
+        styles:
+          grid:
+          - grid-template-areas: '"content"'
+          - grid-template-columns: minmax(0, 1fr)
+          card:
+          - padding: 0
+          - border-radius: 1.25rem
+          - background: var(--paper-surface, var(--card-background-color))
+          - border: 1px solid var(--paper-line, var(--divider-color))
+          - box-shadow: none
+          - color: var(--paper-ink, var(--primary-text-color))
+          custom_fields:
+            content:
+            - width: 100%
+            - min-width: 0
+            - text-align: left
+            - white-space: normal
+        variables:
+          sunrise_cache: sensor.sunlight_sunrise_cache
+        update_timer: 60s
+        custom_fields:
+          content: "[[[\n  const a = entity?.attributes || {};\n  const valid = ['above_horizon','below_horizon'].includes(entity?.state);\n  const up = entity?.state === 'above_horizon';\n  const now = Date.now(), day = 86400000;\n  let tz = hass.config?.time_zone || 'UTC';\n  try { new Intl.DateTimeFormat('en-US',{timeZone:tz}).format(now); }\n  catch { tz = 'UTC'; }\n  const num = v => v == null || String(v).trim() === '' ? NaN : Number(v);\n  const stamp = v => v ? Date.parse(v) : NaN;\n  const finite = Number.isFinite;\n  const fmt = (v,d=0) => finite(v) ? v.toLocaleString('en-US',{maximumFractionDigits:d,useGrouping:false}).replace('-', '−') : '—';\n  const time = t => finite(t) ? new Intl.DateTimeFormat('en-US',{hour:'2-digit',minute:'2-digit',hourCycle:'h23',timeZone:tz}).format(t) : '—';\n  const dateParts = t => Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:tz,year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(t).filter(p=>p.type!=='literal').map(p=>[p.type,Number(p.value)]));\n  const localDay = t => { const d=dateParts(t); return Date.UTC(d.year,d.month-1,d.day); };\n  const duration = ms => { if(!finite(ms)||ms<0) return '—'; const m=Math.ceil(ms/60000); return `${Math.floor(m/60)} h ${String(m%60).padStart(2,'0')} min`; };\n  const rising = valid ? stamp(a.next_rising) : NaN;\n  const setting = valid ? stamp(a.next_setting) : NaN;\n  const today = localDay(now);\n  const cache = hass.states[variables.sunrise_cache];\n  const saved = cache?.attributes || {};\n  const cachedRise = num(saved.last_rising_ts) * 1000;\n  const targetDay = up ? today : finite(rising) ? localDay(rising) : today;\n  const sameDay = (t,d) => finite(t) && t>0 && localDay(t)===d;\n  // No fabricated past sunrise: use only the saved Sun integration timestamp.\n  const startTime = up\n    ? (sameDay(cachedRise,today) && cachedRise<=now ? cachedRise : NaN)\n    : (sameDay(rising,targetDay) && rising>=now ? rising : NaN);\n  const endTime = sameDay(setting,targetDay) && setting>=now ? setting : NaN;\n  const start={t:startTime}, end={t:endTime};\n  const interval=valid&&finite(start.t)&&finite(end.t)&&end.t>start.t&&end.t-start.t<day;\n  const progress=interval&&up?Math.max(0,Math.min(1,(now-start.t)/(end.t-start.t))):0;\n  const next=up?setting:rising;\n  const title=!valid?'Sun data unavailable':up?'Until sunset':'Until sunrise';\n  const countdown=valid&&finite(next)&&next>=now?duration(next-now):'—';\n  const el=valid?num(a.elevation):NaN, az=valid?num(a.azimuth):NaN;\n  const dir=finite(az)?['N','NE','E','SE','S','SW','W','NW'][Math.round(((az%360+360)%360)/45)%8]:'';\n  const curve=(p)=>[18+304*p,94-76*4*p*(1-p)];\n  const arc=(p)=>Array.from({length:41},(_,i)=>curve(p*i/40).map(v=>v.toFixed(2)).join(',')).join(' ');\n  const [x,y]=curve(progress);\n  const riseLabel=time(start.t), setLabel=time(end.t);\n  const dateLabel=targetDay===today?'Today':targetDay===today+day?'Tomorrow':new Intl.DateTimeFormat('en-US',{day:'numeric',month:'short',timeZone:'UTC'}).format(targetDay);\n  const length=interval?duration(Math.round((end.t-start.t)/60000)*60000):'—';\n  const chart=interval?`<svg class=\"os-arc\" viewBox=\"0 0 340 120\" role=\"img\" aria-label=\"Schematic daylight progress\">\n    <polygon points=\"${arc(1)} 322,94 18,94\" fill=\"var(--gold)\" opacity=\".07\"/>\n    <polyline points=\"${arc(1)}\" fill=\"none\" stroke=\"var(--muted)\" stroke-opacity=\".6\" stroke-width=\"1.4\" stroke-dasharray=\"4 4\"/>\n    <line x1=\"18\" y1=\"94\" x2=\"322\" y2=\"94\" stroke=\"var(--line)\" stroke-width=\"1.5\"/>\n    ${up?`<polyline points=\"${arc(progress)}\" fill=\"none\" stroke=\"var(--gold)\" stroke-width=\"2.1\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><line x1=\"${x}\" y1=\"${y}\" x2=\"${x}\" y2=\"94\" stroke=\"var(--gold)\" stroke-dasharray=\"3 4\" opacity=\".6\"/><circle cx=\"${x}\" cy=\"${y}\" r=\"7.5\" fill=\"var(--gold)\" stroke=\"var(--surface)\" stroke-width=\"1.5\"/>`:''}\n    <circle cx=\"18\" cy=\"94\" r=\"3\" fill=\"var(--muted)\"/><circle cx=\"322\" cy=\"94\" r=\"3\" fill=\"var(--muted)\"/>\n    <g fill=\"var(--muted)\" font-size=\"11\" font-family=\"inherit\"><text x=\"18\" y=\"112\">${riseLabel}</text><text x=\"322\" y=\"112\" text-anchor=\"end\">${setLabel}</text></g>\n  </svg>`:`<div class=\"os-empty\"><div class=\"os-missing-times\"><span>Sunrise · ${riseLabel}</span><span>Sunset · ${setLabel}</span></div>${valid&&up&&!finite(start.t)?'Sunrise has not been cached yet. The full chart will appear after the next sunrise.':'The full daylight interval is unavailable.'}</div>`;\n  return `<div class=\"oc oc-sun ${up?'os-day':'os-night'}\">\n    <div class=\"oc-head\"><div><div class=\"oc-label\">${title}</div><div class=\"oc-num\">${countdown}</div></div><ha-icon class=\"os-icon\" icon=\"mdi:${!valid?'sun-clock-outline':up?'weather-sunset-down':'weather-sunset-up'}\"></ha-icon></div>\n    <div class=\"os-chartlabel\"><span>${dateLabel} · daylight</span>${interval&&up?`<span>${Math.round(progress*100)}% elapsed</span>`:''}</div>\n    ${chart}\n    <div class=\"os-length\"><span>Daylight length</span><strong>${length}</strong></div>\n    <div class=\"oc-divider\"></div>\n    <div class=\"oc-row\"><div><div class=\"oc-label oc-icon-label\"><ha-icon icon=\"mdi:angle-acute\"></ha-icon>Solar elevation</div><div class=\"oc-value\">${fmt(el,1)}${finite(el)?'°':''}</div><div class=\"oc-desc\">${valid&&typeof a.rising==='boolean'?(a.rising?'Rising':'Falling'):''}</div></div>\n    <div><div class=\"oc-label oc-icon-label\"><ha-icon icon=\"mdi:compass-outline\"></ha-icon>Azimuth</div><div class=\"oc-value\">${fmt(az)}${finite(az)?'°':''} ${dir?`<span class=\"oc-unit\">· ${dir}</span>`:''}</div></div></div>\n    <div class=\"oc-foot\">Home Assistant Sun · schematic arc</div>\n  </div>`;\n]]]\n"
+        extra_styles: ".oc { box-sizing: border-box; width: 100%; padding: clamp(.8rem, 3vw, 1rem); color: var(--paper-ink, var(--primary-text-color)); --muted: var(--paper-muted, var(--secondary-text-color)); --line: var(--paper-line, var(--divider-color)); --gold: var(--paper-gold, #d9aa63); --moon: var(--paper-teal, #91b9bf); --tile: var(--paper-tile, var(--card-background-color)); font-family: inherit; text-align: left; }\n.oc * { box-sizing: border-box; }\n.oc-label { color: var(--muted); font-size: .76rem; font-weight: 550; line-height: 1.3; }\n.oc-title { font-size: 1.2rem; font-weight: 720; line-height: 1.2; margin-top: .2rem; overflow-wrap: anywhere; }\n.oc-num { font-size: 1.8rem; line-height: 1; font-weight: 730; font-variant-numeric: tabular-nums; letter-spacing: -.04em; }\n.oc-unit { font-size: .8rem; font-weight: 500; color: var(--muted); margin-left: .2rem; }\n.oc-desc { font-size: .83rem; color: var(--muted); line-height: 1.4; margin-top: .35rem; }\n.oc-divider { border-top: 1px solid var(--line); margin: .8rem 0; }\n.oc-row { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: .8rem; }\n.oc-row > div + div { border-left: 1px solid var(--line); padding-left: .8rem; }\n.oc-value { font-weight: 700; font-size: 1.15rem; line-height: 1.2; font-variant-numeric: tabular-nums; margin-top: .25rem; }\n.oc-head { display: flex; gap: .7rem; align-items: center; justify-content: space-between; }\n.oc-head > div { min-width: 0; }\n.oc svg { display: block; max-width: 100%; }\n.oc-icon-label { display: flex; align-items: center; justify-content: flex-start; gap: .3rem; }\n.oc-icon-label ha-icon { --mdc-icon-size: 1rem; width: 1rem; height: 1rem; flex: 0 0 1rem; color: var(--gold); margin: 0; }\n.oc-foot { font-size: .68rem; color: var(--muted); margin-top: .5rem; text-align: right; }\n\n.oc-sun { --surface: var(--paper-surface, var(--card-background-color)); }\n.oc-num { margin-top: .45rem; color: var(--gold); font-size: clamp(1.55rem, 6vw, 2.15rem); line-height: 1.14; letter-spacing: -.035em; }\n.os-night .oc-num, .os-night .os-icon { color: var(--moon); }\n.os-icon { color: var(--gold); --mdc-icon-size: 2rem; width: 2rem; height: 2rem; flex: none; }\n.os-chartlabel { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; margin-top: 1rem; font-size: .72rem; color: var(--muted); }\n.os-arc { width: 100%; height: auto; margin: .15rem 0 .2rem; }\n.os-length { display: flex; justify-content: space-between; align-items: baseline; gap: .45rem; font-size: .84rem; color: var(--muted); }\n.os-length strong { color: var(--paper-ink, var(--primary-text-color)); font-weight: 650; font-variant-numeric: tabular-nums; text-align: right; }\n.os-missing-times { display: flex; justify-content: space-between; gap: .6rem; margin-bottom: .5rem; }\n.os-empty { padding: 1rem 0; font-size: .8rem; color: var(--muted); }\n.oc-row > div { min-width: 0; }\n.oc-unit { white-space: nowrap; }\n.oc-icon-label { justify-content: flex-start; }\n.oc-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center;  }\n.oc-head .os-icon {\n  margin: 0 !important;\n  --mdc-icon-size: 2rem !important;\n  justify-self: end;\n}\n"
+      grid_options:
+        columns: 12
+  - type: grid
+    cards:
+    - type: heading
+      heading: MYSA
+      heading_style: title
+      icon: mdi:fire
+    - type: custom:auto-entities
+      show_empty: true
+      card:
+        type: grid
+        columns: 1
+        square: false
+      card_param: cards
+      filter:
+        include:
+        - domain: climate
+          entity_id: '*mysa*'
+          options:
+            type: tile
+            color: deep-orange
+            features:
+            - type: target-temperature
+      sort:
+        method: friendly_name
+      grid_options:
+        columns: 12
+  - type: grid
+    cards:
+    - type: heading
+      heading: A/C
+      heading_style: title
+      icon: mdi:snowflake
+    - type: custom:auto-entities
+      show_empty: true
+      card:
+        type: grid
+        columns: 1
+        square: false
+      card_param: cards
+      filter:
+        include:
+        - domain: climate
+          entity_id: '*air_conditioner*'
+          options:
+            type: tile
+            color: blue
+            features:
+            - type: target-temperature
+      sort:
+        method: friendly_name
+      grid_options:
+        columns: 12
+    - type: heading
+      heading: Air Quality
+      heading_style: subtitle
+      icon: mdi:air-filter
+    - type: custom:outlined-weather-card
+      air_only: true
+      grid_options:
+        columns: 12
+- type: sections
+  max_columns: 3
+  title: Vacation
+  path: vacation
+  icon: mdi:airplane
+  badges:
+  - type: entity
+    entity: input_boolean.vacation_mode
+    show_name: true
+    show_state: true
+    show_icon: true
+  - type: entity
+    entity: sun.sun
+    show_name: true
+    show_state: true
+    show_icon: true
+  sections:
+  - type: grid
+    cards:
+    - type: heading
+      heading: Vacation Mode
+      heading_style: title
+      icon: mdi:airplane
+    - type: tile
+      entity: input_boolean.vacation_mode
+      name: Simulate Presence
+      icon: mdi:airplane
+      color: teal
+      features:
+      - type: toggle
+      grid_options:
+        columns: 12
+        rows: 1
+    - type: markdown
+      grid_options:
+        columns: 12
+      content: "{% set on = is_state('input_boolean.vacation_mode', 'on') %}\n{% set events = (state_attr('sensor.vacation_schedule', 'events') | default([], true)) | selectattr('dt', 'ge', now().isoformat()) | list %}\n{% if on and events %}\n  {% set e = events[0] %}\n  <ha-icon icon=\"mdi:check-circle\" style=\"color: var(--success-color, #4caf50);\"></ha-icon> **Active** · {{ events | length }} event{{ 's' if events | length != 1 else '' }} in the next 24h\n\n  <ha-icon icon=\"mdi:clock-outline\"></ha-icon> **Next up:** {{ e.name }} → **{{ e.state | upper }}**{% if e.brightness_pct is defined %} ({{ e.brightness_pct }}%){% endif %}  \n  {{ e.dt | as_timestamp | timestamp_custom('%a, %I:%M %p', true) }} · *in {{ e.dt | as_datetime | time_until }}*\n{% elif on %}\n  <ha-icon icon=\"mdi:check-circle\" style=\"color: var(--success-color, #4caf50);\"></ha-icon> **Active** · Schedule refreshes at 12:05 AM.\n{% else %}\n  <ha-icon icon=\"mdi:pause-circle-outline\" style=\"color: var(--disabled-text-color);\"></ha-icon> **Standby** · Toggle **Simulate Presence** on to generate a randomized 24-hour lighting schedule.\n{% endif %}"
+  - type: grid
+    cards:
+    - type: heading
+      heading: Controlled Lights
+      heading_style: subtitle
+      icon: mdi:lightbulb-group
+    - type: tile
+      entity: light.eve_dimmer_switch_20ecq4101
+      name: Living Room
+      icon: mdi:sofa
+      color: amber
+      features:
+      - type: light-brightness
+      grid_options:
+        columns: 12
+    - type: tile
+      entity: light.office_ms01_light
+      name: Office
+      icon: mdi:desk-lamp
+      color: amber
+      grid_options:
+        columns: 6
+    - type: tile
+      entity: light.gaming_room_ms01_light
+      name: Gaming Room
+      icon: mdi:controller
+      color: amber
+      grid_options:
+        columns: 6
+  - type: grid
+    cards:
+    - type: heading
+      heading: Next 24 Hours
+      heading_style: title
+      icon: mdi:calendar-clock
+    - type: markdown
+      grid_options:
+        columns: 12
+      content: '{% set on = is_state(''input_boolean.vacation_mode'', ''on'') %}
+
+        {% set events = (state_attr(''sensor.vacation_schedule'', ''events'') | default([], true)) | selectattr(''dt'', ''ge'', now().isoformat()) | list %}
+
+        {% if on and events %}
+
+        | Time | Room | Action |
+
+        | :--- | :--- | :--- |
+
+        {% for e in events %}
+
+        | {{ e.dt | as_timestamp | timestamp_custom(''%a %I:%M %p'', true) }} | **{{ e.name | replace('' Light'', '''') }}** | {% if e.state == ''on'' %}<ha-icon icon="mdi:lightbulb-on" style="color: var(--amber-color, #ffc107);"></ha-icon> On{% if e.brightness_pct is defined %} ({{ e.brightness_pct }}%){% endif %}{% else %}<ha-icon icon="mdi:lightbulb-off-outline" style="color: var(--disabled-text-color);"></ha-icon> Off{% endif %} |
+
+        {% endfor %}
+
+        {% elif on %}
+
+        _All events for today have completed. Next schedule generates at 12:05 AM._
+
+        {% else %}
+
+        **When enabled, your lights will follow a randomized evening routine:**
+
+
+        - <ha-icon icon="mdi:sofa"></ha-icon> **Living Room** — On at 75% around sunset (+0–20m), off around 10:45–11:25 PM
+
+        - <ha-icon icon="mdi:desk-lamp"></ha-icon> **Office** — Random 25–55m burst between 7:20–8:35 PM
+
+        - <ha-icon icon="mdi:controller"></ha-icon> **Gaming Room** — Random 30–65m burst between 8:30–9:45 PM
+
+        {% endif %}'
+- type: sections
+  max_columns: 2
+  title: Living Room [U]
+  path: room-living-u
+  icon: mdi:sofa
+  subview: true
+  back_path: /dashboard-home/rooms
+  sections:
+  - type: grid
+    cards:
+    - type: heading
+      heading: Lights
+      heading_style: title
+      icon: mdi:lightbulb-group
+    - type: custom:auto-entities
+      show_empty: false
+      card:
+        type: grid
+        columns: 1
+        square: false
+      card_param: cards
+      filter:
+        include:
+        - domain: light
+          area: living_room
+          options:
+            type: tile
+            color: amber
+            features:
+            - type: light-brightness
+      sort:
+        method: friendly_name
+      grid_options:
+        columns: 12
+  - type: grid
+    cards:
+    - type: heading
+      heading: Climate
+      heading_style: title
+      icon: mdi:thermostat
+    - type: custom:auto-entities
+      show_empty: false
+      card:
+        type: grid
+        columns: 1
+        square: false
+      card_param: cards
+      filter:
+        include:
+        - domain: climate
+          area: living_room
+          entity_id: '*air_conditioner*'
+          options:
+            type: tile
+            color: blue
+            features:
+            - type: target-temperature
+        - domain: climate
+          area: living_room
+          entity_id: '*mysa*'
+          options:
+            type: tile
+            color: deep-orange
+            features:
+            - type: target-temperature
+      sort:
+        method: friendly_name
+      grid_options:
+        columns: 12
+  - type: grid
+    cards:
+    - type: heading
+      heading: Sensors & Security
+      heading_style: title
+      icon: mdi:shield-home
+    - type: custom:auto-entities
+      show_empty: false
+      card:
+        type: grid
+        columns: 1
+        square: false
+      card_param: cards
+      filter:
+        include:
+        - domain: lock
+          area: living_room
+          options:
+            type: tile
+            color: teal
+      sort:
+        method: friendly_name
+      grid_options:
+        columns: 12
+    - type: custom:auto-entities
+      show_empty: false
+      card:
+        type: grid
+        columns: 2
+        square: false
+      card_param: cards
+      filter:
+        include:
+        - domain: binary_sensor
+          area: living_room
+          attributes:
+            device_class: door
+          options:
+            type: tile
+        - domain: binary_sensor
+          area: living_room
+          attributes:
+            device_class: window
+          options:
+            type: tile
+        - domain: binary_sensor
+          area: living_room
+          attributes:
+            device_class: moisture
+          options:
+            type: tile
+        - domain: binary_sensor
+          area: living_room
+          attributes:
+            device_class: occupancy
+          options:
+            type: tile
+        - domain: binary_sensor
+          area: living_room
+          attributes:
+            device_class: motion
+          options:
+            type: tile
+        exclude:
+        - entity_id: '*_all_occupancy'
+        - entity_id: '*_car_occupancy'
+        - entity_id: '*_cat_occupancy'
+        - entity_id: '*_dog_occupancy'
+        - entity_id: '*_living_room_motion'
+        - entity_id: binary_sensor.living_room_u_combined_occupancy
+      sort:
+        method: friendly_name
+      grid_options:
+        columns: 12
+  - type: grid
+    cards:
+    - type: heading
+      heading: Camera
+      heading_style: title
+      icon: mdi:cctv
+    - type: custom:auto-entities
+      show_empty: false
+      card:
+        type: grid
+        columns: 1
+        square: false
+      card_param: cards
+      filter:
+        include:
+        - entity_id: camera.living_room_u_upper_living_room
+          options:
+            type: picture-entity
+            camera_view: auto
+            show_state: false
+      sort:
+        method: friendly_name
+      grid_options:
+        columns: 12
+  - type: grid
+    cards:
+    - type: heading
+      heading: Plugs & Power
+      heading_style: title
+      icon: mdi:lightning-bolt
+    - type: custom:auto-entities
+      show_empty: false
+      card:
+        type: grid
+        columns: 2
+        square: false
+      card_param: cards
+      filter:
+        include:
+        - domain: switch
+          area: living_room
+          entity_id: '*plug*'
+          options:
+            type: tile
+        - domain: sensor
+          area: living_room
+          attributes:
+            device_class: power
+          options:
+            type: tile
+            icon: mdi:flash
+      sort:
+        method: friendly_name
+      grid_options:
+        columns: 12
+  badges:
+  - type: entity
+    entity: binary_sensor.living_room_u_combined_occupancy
+    name: Occupancy
+    show_name: true
+    show_state: true
+  - type: entity
+    entity: sensor.lwr02_temperature_2
+    name: Temp
+    show_name: true
+    show_state: true
+  - type: entity
+    entity: sensor.lwr02_humidity_2
+    name: Humidity
+    show_name: true
+    show_state: true
+  - type: entity
+    entity: sensor.lwr02_illuminance_2
+    name: Lux
+    show_name: true
+    show_state: true
+- type: sections
+  max_columns: 2
+  title: Office
+  path: room-office
+  icon: mdi:desk
+  subview: true
+  back_path: /dashboard-home/rooms
+  sections:
+  - type: grid
+    cards:
+    - type: heading
+      heading: Lights
+      heading_style: title
+      icon: mdi:lightbulb-group
+    - type: custom:auto-entities
+      show_empty: false
+      card:
+        type: grid
+        columns: 1
+        square: false
+      card_param: cards
+      filter:
+        include:
+        - domain: light
+          area: office
+          options:
+            type: tile
+            color: amber
+            features:
+            - type: light-brightness
+      sort:
+        method: friendly_name
+      grid_options:
+        columns: 12
+  - type: grid
+    cards:
+    - type: heading
+      heading: Climate
+      heading_style: title
+      icon: mdi:thermostat
+    - type: custom:auto-entities
+      show_empty: false
+      card:
+        type: grid
+        columns: 1
+        square: false
+      card_param: cards
+      filter:
+        include:
+        - domain: climate
+          area: office
+          entity_id: '*air_conditioner*'
+          options:
+            type: tile
+            color: blue
+            features:
+            - type: target-temperature
+        - domain: climate
+          area: office
+          entity_id: '*mysa*'
+          options:
+            type: tile
+            color: deep-orange
+            features:
+            - type: target-temperature
+      sort:
+        method: friendly_name
+      grid_options:
+        columns: 12
+  - type: grid
+    cards:
+    - type: heading
+      heading: Sensors & Security
+      heading_style: title
+      icon: mdi:shield-home
+    - type: custom:auto-entities
+      show_empty: false
+      card:
+        type: grid
+        columns: 1
+        square: false
+      card_param: cards
+      filter:
+        include:
+        - domain: lock
+          area: office
+          options:
+            type: tile
+            color: teal
+      sort:
+        method: friendly_name
+      grid_options:
+        columns: 12
+    - type: custom:auto-entities
+      show_empty: false
+      card:
+        type: grid
+        columns: 2
+        square: false
+      card_param: cards
+      filter:
+        include:
+        - domain: binary_sensor
+          area: office
+          attributes:
+            device_class: door
+          options:
+            type: tile
+        - domain: binary_sensor
+          area: office
+          attributes:
+            device_class: window
+          options:
+            type: tile
+        - domain: binary_sensor
+          area: office
+          attributes:
+            device_class: moisture
+          options:
+            type: tile
+        - domain: binary_sensor
+          area: office
+          attributes:
+            device_class: occupancy
+          options:
+            type: tile
+        - domain: binary_sensor
+          area: office
+          attributes:
+            device_class: motion
+          options:
+            type: tile
+        exclude:
+        - entity_id: '*_all_occupancy'
+        - entity_id: '*_car_occupancy'
+        - entity_id: '*_cat_occupancy'
+        - entity_id: '*_dog_occupancy'
+        - entity_id: '*_living_room_motion'
+        - entity_id: binary_sensor.living_room_u_combined_occupancy
+      sort:
+        method: friendly_name
+      grid_options:
+        columns: 12
+  - type: grid
+    cards:
+    - type: heading
+      heading: Plugs & Power
+      heading_style: title
+      icon: mdi:lightning-bolt
+    - type: custom:auto-entities
+      show_empty: false
+      card:
+        type: grid
+        columns: 2
+        square: false
+      card_param: cards
+      filter:
+        include:
+        - domain: switch
+          area: office
+          entity_id: '*plug*'
+          options:
+            type: tile
+        - domain: sensor
+          area: office
+          attributes:
+            device_class: power
+          options:
+            type: tile
+            icon: mdi:flash
+      sort:
+        method: friendly_name
+      grid_options:
+        columns: 12
+  badges:
+  - type: entity
+    entity: sensor.office_avg_temperature
+    show_name: true
+    show_state: true
+  - type: entity
+    entity: sensor.office_avg_humidity
+    show_name: true
+    show_state: true
+  - type: entity
+    entity: sensor.alpstuga_air_quality_monitor_air_quality
+    show_name: true
+    show_state: true
+  - type: entity
+    entity: sensor.alpstuga_air_quality_monitor_carbon_dioxide
+    show_name: true
+    show_state: true
+  - type: entity
+    entity: sensor.alpstuga_air_quality_monitor_pm2_5
+    show_name: true
+    show_state: true
+- type: sections
+  max_columns: 2
+  title: Master Bedroom
+  path: room-master-bedroom
+  icon: mdi:bed-king
+  subview: true
+  back_path: /dashboard-home/rooms
+  sections:
+  - type: grid
+    cards:
+    - type: heading
+      heading: Climate
+      heading_style: title
+      icon: mdi:thermostat
+    - type: custom:auto-entities
+      show_empty: false
+      card:
+        type: grid
+        columns: 1
+        square: false
+      card_param: cards
+      filter:
+        include:
+        - domain: climate
+          area: bedroom
+          entity_id: '*air_conditioner*'
+          options:
+            type: tile
+            color: blue
+            features:
+            - type: target-temperature
+        - domain: climate
+          area: bedroom
+          entity_id: '*mysa*'
+          options:
+            type: tile
+            color: deep-orange
+            features:
+            - type: target-temperature
+      sort:
+        method: friendly_name
+      grid_options:
+        columns: 12
+  - type: grid
+    cards:
+    - type: heading
+      heading: Sensors & Security
+      heading_style: title
+      icon: mdi:shield-home
+    - type: custom:auto-entities
+      show_empty: false
+      card:
+        type: grid
+        columns: 1
+        square: false
+      card_param: cards
+      filter:
+        include:
+        - domain: lock
+          area: bedroom
+          options:
+            type: tile
+            color: teal
+      sort:
+        method: friendly_name
+      grid_options:
+        columns: 12
+    - type: custom:auto-entities
+      show_empty: false
+      card:
+        type: grid
+        columns: 2
+        square: false
+      card_param: cards
+      filter:
+        include:
+        - domain: binary_sensor
+          area: bedroom
+          attributes:
+            device_class: door
+          options:
+            type: tile
+        - domain: binary_sensor
+          area: bedroom
+          attributes:
+            device_class: window
+          options:
+            type: tile
+        - domain: binary_sensor
+          area: bedroom
+          attributes:
+            device_class: moisture
+          options:
+            type: tile
+        - domain: binary_sensor
+          area: bedroom
+          attributes:
+            device_class: occupancy
+          options:
+            type: tile
+        - domain: binary_sensor
+          area: bedroom
+          attributes:
+            device_class: motion
+          options:
+            type: tile
+        exclude:
+        - entity_id: '*_all_occupancy'
+        - entity_id: '*_car_occupancy'
+        - entity_id: '*_cat_occupancy'
+        - entity_id: '*_dog_occupancy'
+        - entity_id: '*_living_room_motion'
+        - entity_id: binary_sensor.living_room_u_combined_occupancy
+      sort:
+        method: friendly_name
+      grid_options:
+        columns: 12
+  - type: grid
+    cards:
+    - type: heading
+      heading: Plugs & Power
+      heading_style: title
+      icon: mdi:lightning-bolt
+    - type: custom:auto-entities
+      show_empty: false
+      card:
+        type: grid
+        columns: 2
+        square: false
+      card_param: cards
+      filter:
+        include:
+        - domain: switch
+          area: bedroom
+          entity_id: '*plug*'
+          options:
+            type: tile
+        - domain: sensor
+          area: bedroom
+          attributes:
+            device_class: power
+          options:
+            type: tile
+            icon: mdi:flash
+      sort:
+        method: friendly_name
+      grid_options:
+        columns: 12
+  badges:
+  - type: entity
+    entity: sensor.master_bedroom_avg_temperature
+    show_name: true
+    show_state: true
+  - type: entity
+    entity: sensor.master_bedroom_avg_humidity
+    show_name: true
+    show_state: true
+  - type: entity
+    entity: sensor.master_bedroom_air_quality_monitor_air_quality
+    show_name: true
+    show_state: true
+  - type: entity
+    entity: sensor.master_bedroom_air_quality_monitor_carbon_dioxide
+    show_name: true
+    show_state: true
+  - type: entity
+    entity: sensor.master_bedroom_air_quality_monitor_pm2_5
+    show_name: true
+    show_state: true
+- type: sections
+  max_columns: 2
+  title: Gaming Room
+  path: room-gaming-room
+  icon: mdi:controller
+  subview: true
+  back_path: /dashboard-home/rooms
+  sections:
+  - type: grid
+    cards:
+    - type: heading
+      heading: Lights
+      heading_style: title
+      icon: mdi:lightbulb-group
+    - type: custom:auto-entities
+      show_empty: false
+      card:
+        type: grid
+        columns: 1
+        square: false
+      card_param: cards
+      filter:
+        include:
+        - domain: light
+          area: gaming_room
+          options:
+            type: tile
+            color: amber
+            features:
+            - type: light-brightness
+      sort:
+        method: friendly_name
+      grid_options:
+        columns: 12
+  - type: grid
+    cards:
+    - type: heading
+      heading: Climate
+      heading_style: title
+      icon: mdi:thermostat
+    - type: custom:auto-entities
+      show_empty: false
+      card:
+        type: grid
+        columns: 1
+        square: false
+      card_param: cards
+      filter:
+        include:
+        - domain: climate
+          area: gaming_room
+          entity_id: '*air_conditioner*'
+          options:
+            type: tile
+            color: blue
+            features:
+            - type: target-temperature
+        - domain: climate
+          area: gaming_room
+          entity_id: '*mysa*'
+          options:
+            type: tile
+            color: deep-orange
+            features:
+            - type: target-temperature
+      sort:
+        method: friendly_name
+      grid_options:
+        columns: 12
+  - type: grid
+    cards:
+    - type: heading
+      heading: Sensors & Security
+      heading_style: title
+      icon: mdi:shield-home
+    - type: custom:auto-entities
+      show_empty: false
+      card:
+        type: grid
+        columns: 1
+        square: false
+      card_param: cards
+      filter:
+        include:
+        - domain: lock
+          area: gaming_room
+          options:
+            type: tile
+            color: teal
+      sort:
+        method: friendly_name
+      grid_options:
+        columns: 12
+    - type: custom:auto-entities
+      show_empty: false
+      card:
+        type: grid
+        columns: 2
+        square: false
+      card_param: cards
+      filter:
+        include:
+        - domain: binary_sensor
+          area: gaming_room
+          attributes:
+            device_class: door
+          options:
+            type: tile
+        - domain: binary_sensor
+          area: gaming_room
+          attributes:
+            device_class: window
+          options:
+            type: tile
+        - domain: binary_sensor
+          area: gaming_room
+          attributes:
+            device_class: moisture
+          options:
+            type: tile
+        - domain: binary_sensor
+          area: gaming_room
+          attributes:
+            device_class: occupancy
+          options:
+            type: tile
+        - domain: binary_sensor
+          area: gaming_room
+          attributes:
+            device_class: motion
+          options:
+            type: tile
+        exclude:
+        - entity_id: '*_all_occupancy'
+        - entity_id: '*_car_occupancy'
+        - entity_id: '*_cat_occupancy'
+        - entity_id: '*_dog_occupancy'
+        - entity_id: '*_living_room_motion'
+        - entity_id: binary_sensor.living_room_u_combined_occupancy
+      sort:
+        method: friendly_name
+      grid_options:
+        columns: 12
+  - type: grid
+    cards:
+    - type: heading
+      heading: Plugs & Power
+      heading_style: title
+      icon: mdi:lightning-bolt
+    - type: custom:auto-entities
+      show_empty: false
+      card:
+        type: grid
+        columns: 2
+        square: false
+      card_param: cards
+      filter:
+        include:
+        - domain: switch
+          area: gaming_room
+          entity_id: '*plug*'
+          options:
+            type: tile
+        - domain: sensor
+          area: gaming_room
+          attributes:
+            device_class: power
+          options:
+            type: tile
+            icon: mdi:flash
+      sort:
+        method: friendly_name
+      grid_options:
+        columns: 12
+  badges:
+  - type: entity
+    entity: sensor.gaming_room_avg_temperature
+    show_name: true
+    show_state: true
+  - type: entity
+    entity: sensor.gaming_room_avg_humidity
+    show_name: true
+    show_state: true
+  - type: entity
+    entity: sensor.lwr02_illuminance
+    show_name: true
+    show_state: true
+- type: sections
+  max_columns: 2
+  title: Living Room [G]
+  path: room-living-g
+  icon: mdi:home-floor-g
+  subview: true
+  back_path: /dashboard-home/rooms
+  sections:
+  - type: grid
+    cards:
+    - type: heading
+      heading: Camera
+      heading_style: title
+      icon: mdi:cctv
+    - type: custom:auto-entities
+      show_empty: false
+      card:
+        type: grid
+        columns: 1
+        square: false
+      card_param: cards
+      filter:
+        include:
+        - entity_id: camera.living_room_g_lower_living_room
+          options:
+            type: picture-entity
+            camera_view: auto
+            show_state: false
+      sort:
+        method: friendly_name
+      grid_options:
+        columns: 12
+  - type: grid
+    cards:
+    - type: heading
+      heading: Sensors & Security
+      heading_style: title
+      icon: mdi:shield-home
+    - type: custom:auto-entities
+      show_empty: false
+      card:
+        type: grid
+        columns: 1
+        square: false
+      card_param: cards
+      filter:
+        include:
+        - domain: lock
+          area: living_room_g
+          options:
+            type: tile
+            color: teal
+      sort:
+        method: friendly_name
+      grid_options:
+        columns: 12
+    - type: custom:auto-entities
+      show_empty: false
+      card:
+        type: grid
+        columns: 2
+        square: false
+      card_param: cards
+      filter:
+        include:
+        - domain: binary_sensor
+          area: living_room_g
+          attributes:
+            device_class: door
+          options:
+            type: tile
+        - domain: binary_sensor
+          area: living_room_g
+          attributes:
+            device_class: window
+          options:
+            type: tile
+        - domain: binary_sensor
+          area: living_room_g
+          attributes:
+            device_class: moisture
+          options:
+            type: tile
+        - domain: binary_sensor
+          area: living_room_g
+          attributes:
+            device_class: occupancy
+          options:
+            type: tile
+        - domain: binary_sensor
+          area: living_room_g
+          attributes:
+            device_class: motion
+          options:
+            type: tile
+        exclude:
+        - entity_id: '*_all_occupancy'
+        - entity_id: '*_car_occupancy'
+        - entity_id: '*_cat_occupancy'
+        - entity_id: '*_dog_occupancy'
+        - entity_id: '*_living_room_motion'
+        - entity_id: binary_sensor.living_room_u_combined_occupancy
+      sort:
+        method: friendly_name
+      grid_options:
+        columns: 12
+- type: sections
+  max_columns: 2
+  title: Entrance
+  path: room-entrance
+  icon: mdi:door
+  subview: true
+  back_path: /dashboard-home/rooms
+  sections:
+  - type: grid
+    cards:
+    - type: heading
+      heading: Sensors & Security
+      heading_style: title
+      icon: mdi:shield-home
+    - type: custom:auto-entities
+      show_empty: false
+      card:
+        type: grid
+        columns: 1
+        square: false
+      card_param: cards
+      filter:
+        include:
+        - domain: lock
+          area: entrance
+          options:
+            type: tile
+            color: teal
+      sort:
+        method: friendly_name
+      grid_options:
+        columns: 12
+    - type: custom:auto-entities
+      show_empty: false
+      card:
+        type: grid
+        columns: 2
+        square: false
+      card_param: cards
+      filter:
+        include:
+        - domain: binary_sensor
+          area: entrance
+          attributes:
+            device_class: door
+          options:
+            type: tile
+        - domain: binary_sensor
+          area: entrance
+          attributes:
+            device_class: window
+          options:
+            type: tile
+        - domain: binary_sensor
+          area: entrance
+          attributes:
+            device_class: moisture
+          options:
+            type: tile
+        - domain: binary_sensor
+          area: entrance
+          attributes:
+            device_class: occupancy
+          options:
+            type: tile
+        - domain: binary_sensor
+          area: entrance
+          attributes:
+            device_class: motion
+          options:
+            type: tile
+        exclude:
+        - entity_id: '*_all_occupancy'
+        - entity_id: '*_car_occupancy'
+        - entity_id: '*_cat_occupancy'
+        - entity_id: '*_dog_occupancy'
+        - entity_id: '*_living_room_motion'
+        - entity_id: binary_sensor.living_room_u_combined_occupancy
+      sort:
+        method: friendly_name
+      grid_options:
+        columns: 12
+  - type: grid
+    cards:
+    - type: heading
+      heading: Climate
+      heading_style: title
+      icon: mdi:thermostat
+    - type: custom:auto-entities
+      show_empty: false
+      card:
+        type: grid
+        columns: 1
+        square: false
+      card_param: cards
+      filter:
+        include:
+        - domain: climate
+          area: entrance
+          entity_id: '*air_conditioner*'
+          options:
+            type: tile
+            color: blue
+            features:
+            - type: target-temperature
+        - domain: climate
+          area: entrance
+          entity_id: '*mysa*'
+          options:
+            type: tile
+            color: deep-orange
+            features:
+            - type: target-temperature
+      sort:
+        method: friendly_name
+      grid_options:
+        columns: 12
+  - type: grid
+    cards:
+    - type: heading
+      heading: Camera
+      heading_style: title
+      icon: mdi:cctv
+    - type: picture-entity
+      entity: camera.entrance_front_doorbell
+      name: Front Doorbell
+      camera_view: auto
+      show_state: false
+      grid_options:
+        columns: 12
+  badges:
+  - type: entity
+    entity: sensor.entrance_hallway_mysa_bb_v2_current_temperature
+    show_name: true
+    show_state: true
+  - type: entity
+    entity: sensor.entrance_hallway_mysa_bb_v2_current_humidity
+    show_name: true
+    show_state: true
+- type: sections
+  max_columns: 2
+  title: Guest Washroom
+  path: room-guest-washroom
+  icon: mdi:toilet
+  subview: true
+  back_path: /dashboard-home/rooms
+  sections:
+  - type: grid
+    cards:
+    - type: heading
+      heading: Climate
+      heading_style: title
+      icon: mdi:thermostat
+    - type: custom:auto-entities
+      show_empty: false
+      card:
+        type: grid
+        columns: 1
+        square: false
+      card_param: cards
+      filter:
+        include:
+        - domain: climate
+          area: guest_washroom
+          entity_id: '*air_conditioner*'
+          options:
+            type: tile
+            color: blue
+            features:
+            - type: target-temperature
+        - domain: climate
+          area: guest_washroom
+          entity_id: '*mysa*'
+          options:
+            type: tile
+            color: deep-orange
+            features:
+            - type: target-temperature
+      sort:
+        method: friendly_name
+      grid_options:
+        columns: 12
+  - type: grid
+    cards:
+    - type: heading
+      heading: Sensors & Security
+      heading_style: title
+      icon: mdi:shield-home
+    - type: custom:auto-entities
+      show_empty: false
+      card:
+        type: grid
+        columns: 1
+        square: false
+      card_param: cards
+      filter:
+        include:
+        - domain: lock
+          area: guest_washroom
+          options:
+            type: tile
+            color: teal
+      sort:
+        method: friendly_name
+      grid_options:
+        columns: 12
+    - type: custom:auto-entities
+      show_empty: false
+      card:
+        type: grid
+        columns: 2
+        square: false
+      card_param: cards
+      filter:
+        include:
+        - domain: binary_sensor
+          area: guest_washroom
+          attributes:
+            device_class: door
+          options:
+            type: tile
+        - domain: binary_sensor
+          area: guest_washroom
+          attributes:
+            device_class: window
+          options:
+            type: tile
+        - domain: binary_sensor
+          area: guest_washroom
+          attributes:
+            device_class: moisture
+          options:
+            type: tile
+        - domain: binary_sensor
+          area: guest_washroom
+          attributes:
+            device_class: occupancy
+          options:
+            type: tile
+        - domain: binary_sensor
+          area: guest_washroom
+          attributes:
+            device_class: motion
+          options:
+            type: tile
+        exclude:
+        - entity_id: '*_all_occupancy'
+        - entity_id: '*_car_occupancy'
+        - entity_id: '*_cat_occupancy'
+        - entity_id: '*_dog_occupancy'
+        - entity_id: '*_living_room_motion'
+        - entity_id: binary_sensor.living_room_u_combined_occupancy
+      sort:
+        method: friendly_name
+      grid_options:
+        columns: 12
+  badges:
+  - type: entity
+    entity: sensor.guest_washroom_guest_washroom_mysa_bb_v2_current_temperature
+    show_name: true
+    show_state: true
+  - type: entity
+    entity: sensor.guest_washroom_guest_washroom_mysa_bb_v2_current_humidity
+    show_name: true
+    show_state: true
+- type: sections
+  max_columns: 2
+  title: Garage
+  path: room-garage
+  icon: mdi:garage
+  subview: true
+  back_path: /dashboard-home/rooms
+  sections:
+  - type: grid
+    cards:
+    - type: heading
+      heading: Garage Door & Light
+      heading_style: title
+      icon: mdi:garage
+    - type: tile
+      entity: cover.garage_garage_door_opener_garage_door
+      name: Garage Door
+      state_content:
+      - state
+      - current_position
+      features:
+      - type: cover-open-close
+      - type: cover-position
+      grid_options:
+        columns: 12
+    - type: tile
+      entity: light.garage_garage_door_opener_garage_light
+      name: Garage Light
+      grid_options:
+        columns: 6
+    - type: tile
+      entity: binary_sensor.garage_garage_door_opener_motion
+      name: Motion
+      grid_options:
+        columns: 6
+  - type: grid
+    cards:
+    - type: heading
+      heading: Sensors & Security
+      heading_style: title
+      icon: mdi:shield-home
+    - type: custom:auto-entities
+      show_empty: false
+      card:
+        type: grid
+        columns: 2
+        square: false
+      card_param: cards
+      filter:
+        include:
+        - domain: binary_sensor
+          area: garage
+          attributes:
+            device_class: door
+          options:
+            type: tile
+        - domain: binary_sensor
+          area: garage
+          attributes:
+            device_class: window
+          options:
+            type: tile
+        - domain: binary_sensor
+          area: garage
+          attributes:
+            device_class: moisture
+          options:
+            type: tile
+        - domain: binary_sensor
+          area: garage
+          attributes:
+            device_class: occupancy
+          options:
+            type: tile
+        - domain: binary_sensor
+          area: garage
+          attributes:
+            device_class: motion
+          options:
+            type: tile
+        exclude:
+        - entity_id: '*_all_occupancy'
+        - entity_id: '*_car_occupancy'
+        - entity_id: '*_cat_occupancy'
+        - entity_id: '*_dog_occupancy'
+        - entity_id: '*_living_room_motion'
+        - entity_id: binary_sensor.living_room_u_combined_occupancy
+        - entity_id: binary_sensor.garage_garage_door_opener_motion
+      sort:
+        method: friendly_name
+      grid_options:
+        columns: 12
+  - type: grid
+    cards:
+    - type: heading
+      heading: Plugs & Power
+      heading_style: title
+      icon: mdi:lightning-bolt
+    - type: custom:auto-entities
+      show_empty: false
+      card:
+        type: grid
+        columns: 2
+        square: false
+      card_param: cards
+      filter:
+        include:
+        - domain: switch
+          area: garage
+          entity_id: '*plug*'
+          options:
+            type: tile
+        - domain: sensor
+          area: garage
+          attributes:
+            device_class: power
+          options:
+            type: tile
+            icon: mdi:flash
+      sort:
+        method: friendly_name
+      grid_options:
+        columns: 12
+- type: sections
+  max_columns: 2
+  title: Guest Bedroom [G]
+  path: room-guest-bedroom-g
+  icon: mdi:bed
+  subview: true
+  back_path: /dashboard-home/rooms
+  sections:
+  - type: grid
+    cards:
+    - type: heading
+      heading: Climate
+      heading_style: title
+      icon: mdi:thermostat
+    - type: custom:auto-entities
+      show_empty: false
+      card:
+        type: grid
+        columns: 1
+        square: false
+      card_param: cards
+      filter:
+        include:
+        - domain: climate
+          area: guest_bedroom_g
+          entity_id: '*mysa*'
+          options:
+            type: tile
+            color: deep-orange
+            features:
+            - type: target-temperature
+      sort:
+        method: friendly_name
+      grid_options:
+        columns: 12
+  - type: grid
+    cards:
+    - type: heading
+      heading: Sensors
+      heading_style: title
+      icon: mdi:thermometer
+    - type: custom:auto-entities
+      show_empty: false
+      card:
+        type: grid
+        columns: 2
+        square: false
+      card_param: cards
+      filter:
+        include:
+        - domain: sensor
+          area: guest_bedroom_g
+          attributes:
+            device_class: temperature
+          options:
+            type: tile
+        - domain: sensor
+          area: guest_bedroom_g
+          attributes:
+            device_class: humidity
+          options:
+            type: tile
+      sort:
+        method: friendly_name
+      grid_options:
+        columns: 12
+  - type: grid
+    cards:
+    - type: heading
+      heading: Device
+      heading_style: title
+      icon: mdi:cog
+    - type: custom:auto-entities
+      show_empty: false
+      card:
+        type: grid
+        columns: 2
+        square: false
+      card_param: cards
+      filter:
+        include:
+        - domain: button
+          area: guest_bedroom_g
+          options:
+            type: tile
+        - domain: select
+          area: guest_bedroom_g
+          options:
+            type: tile
+      sort:
+        method: friendly_name
+      grid_options:
+        columns: 12
+  badges:
+  - type: entity
+    entity: sensor.living_room_g_guest_bedroom_mysa_bb_v1_current_temperature
+    show_name: true
+    show_state: true
+  - type: entity
+    entity: sensor.living_room_g_guest_bedroom_mysa_bb_v1_current_humidity
+    show_name: true
+    show_state: true

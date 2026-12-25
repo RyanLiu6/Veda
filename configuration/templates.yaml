@@ -1,0 +1,775 @@
+# Template sensors used by the Nexus dashboards and automations.
+# Home coordinates are intentionally omitted; approach distance uses zone.home.
+- trigger:
+    - trigger: state
+      entity_id: input_boolean.vacation_mode
+    - trigger: time_pattern
+      hours: "0"
+      minutes: "5"
+      seconds: "0"
+    - trigger: homeassistant
+      event: start
+  sensor:
+    - name: "Vacation Schedule"
+      unique_id: vacation_schedule_24h
+      icon: mdi:calendar-clock
+      state: >
+        {{ 'active' if is_state('input_boolean.vacation_mode', 'on') else 'idle' }}
+      attributes:
+        events: >
+          {% if not is_state('input_boolean.vacation_mode', 'on') %}
+            {{ [] }}
+          {% else %}
+            {% set n = now() %}
+            {% set horizon = n + timedelta(hours=24) %}
+            {% set ns = namespace(events=[]) %}
+            {% set lr = expand('group.vacation_living_room_light') | map(attribute='entity_id') | list | first | default('light.eve_dimmer_switch_20ecq4101') %}
+            {% set office = expand('group.vacation_office_light') | map(attribute='entity_id') | list | first | default('light.office_ms01_light') %}
+            {% set office_lamp = expand('group.vacation_office_lamp') | map(attribute='entity_id') | list | first | default('light.kajplats_e26_cws_globe_1100lm') %}
+            {% set gaming = expand('group.vacation_gaming_light') | map(attribute='entity_id') | list | first | default('light.gaming_room_ms01_light') %}
+            {% set raw_sunset = state_attr('sun.sun', 'next_setting') %}
+            {% set next_sunset = as_datetime(raw_sunset) | as_local if raw_sunset else none %}
+            {# Generate today and tomorrow so the 24h window does not end at midnight. #}
+            {% for offset in [0, 1] %}
+              {% set base = today_at('00:00:00') + timedelta(days=offset) %}
+              {% set seed = base.toordinal() %}
+              {% set rs = namespace(a=seed, vals=[]) %}
+              {% for _ in range(40) %}
+                {% set rs.a = (rs.a * 1103515245 + 12345) % 2147483648 %}
+                {% set rs.vals = rs.vals + [rs.a] %}
+              {% endfor %}
+              {% set night_type = seed % 3 %}
+              {% set morning = seed % 2 == 0 %}
+              {% set sunset = next_sunset if next_sunset and next_sunset.date() == base.date() else (next_sunset + timedelta(days=1) if next_sunset and next_sunset.date() < base.date() else none) %}
+
+              {% if sunset %}
+                {% set lr_on = sunset + timedelta(minutes=(rs.vals[3] % 21)) %}
+                {% set lr_off = base + timedelta(hours=22, minutes=(15 + rs.vals[2] % 60)) %}
+                {% if lr_on >= n and lr_on <= horizon %}
+                  {% set ns.events = ns.events + [{
+                    'dt': lr_on.isoformat(),
+                    'entity_id': lr,
+                    'name': 'Living Room Light',
+                    'state': 'on',
+                    'brightness_pct': 55 + (rs.vals[4] % 31),
+                    'transition': 3
+                  }] %}
+                {% endif %}
+                {% if lr_off >= n and lr_off <= horizon and lr_off > lr_on %}
+                  {% set ns.events = ns.events + [{
+                    'dt': lr_off.isoformat(),
+                    'entity_id': lr,
+                    'name': 'Living Room Light',
+                    'state': 'off',
+                    'transition': 3
+                  }] %}
+                {% endif %}
+              {% endif %}
+
+              {% if offset == 0 and is_state('sun.sun', 'below_horizon') and n.hour >= 15 and n.hour < 23 %}
+                {% set lr_off_today = base + timedelta(hours=22, minutes=(15 + rs.vals[2] % 60)) %}
+                {% set lr_now = n + timedelta(minutes=1) %}
+                {% set has_lr_on = ns.events | selectattr('entity_id', 'equalto', lr) | selectattr('state', 'equalto', 'on') | list | length > 0 %}
+                {% set has_lr_off = ns.events | selectattr('entity_id', 'equalto', lr) | selectattr('state', 'equalto', 'off') | list | length > 0 %}
+                {% if lr_off_today > n + timedelta(minutes=10) and not has_lr_on %}
+                  {% set ns.events = ns.events + [{
+                    'dt': lr_now.isoformat(),
+                    'entity_id': lr,
+                    'name': 'Living Room Light',
+                    'state': 'on',
+                    'brightness_pct': 55 + (rs.vals[5] % 31),
+                    'transition': 3
+                  }] %}
+                {% endif %}
+                {% if lr_off_today >= n and lr_off_today <= horizon and lr_off_today > lr_now and not has_lr_off %}
+                  {% set ns.events = ns.events + [{
+                    'dt': lr_off_today.isoformat(),
+                    'entity_id': lr,
+                    'name': 'Living Room Light',
+                    'state': 'off',
+                    'transition': 3
+                  }] %}
+                {% endif %}
+              {% endif %}
+              {% if night_type == 0 %}
+                {% set office_on = base + timedelta(hours=18, minutes=(50 + rs.vals[6] % 40)) %}
+                {% set office_dur = 40 + rs.vals[7] % 40 %}
+                {% set office_off = office_on + timedelta(minutes=office_dur) %}
+                {% if office_on >= n and office_on <= horizon %}
+                  {% set ns.events = ns.events + [{
+                    'dt': office_on.isoformat(),
+                    'entity_id': office,
+                    'name': 'Office Light',
+                    'state': 'on',
+                    'brightness_pct': 70 + (rs.vals[8] % 31),
+                    'transition': 3
+                  }] %}
+                {% endif %}
+                {% if office_off >= n and office_off <= horizon %}
+                  {% set ns.events = ns.events + [{
+                    'dt': office_off.isoformat(),
+                    'entity_id': office,
+                    'name': 'Office Light',
+                    'state': 'off',
+                    'transition': 3
+                  }] %}
+                {% endif %}
+                {% set lamp_on = office_on + timedelta(minutes=(8 + rs.vals[9] % 12)) %}
+                {% set lamp_off = office_off - timedelta(minutes=(5 + rs.vals[10] % 10)) %}
+                {% if lamp_on >= n and lamp_on <= horizon %}
+                  {% set ns.events = ns.events + [{
+                    'dt': lamp_on.isoformat(),
+                    'entity_id': office_lamp,
+                    'name': 'Office Lamp',
+                    'state': 'on',
+                    'brightness_pct': 40 + (rs.vals[11] % 31),
+                    'transition': 3
+                  }] %}
+                {% endif %}
+                {% if lamp_off >= n and lamp_off <= horizon %}
+                  {% set ns.events = ns.events + [{
+                    'dt': lamp_off.isoformat(),
+                    'entity_id': office_lamp,
+                    'name': 'Office Lamp',
+                    'state': 'off',
+                    'transition': 3
+                  }] %}
+                {% endif %}
+              {% elif night_type == 1 %}
+                {% set gaming_on = base + timedelta(hours=19, minutes=(40 + rs.vals[12] % 50)) %}
+                {% set gaming_dur = 35 + rs.vals[13] % 45 %}
+                {% set gaming_off = gaming_on + timedelta(minutes=gaming_dur) %}
+                {% if gaming_on >= n and gaming_on <= horizon %}
+                  {% set ns.events = ns.events + [{
+                    'dt': gaming_on.isoformat(),
+                    'entity_id': gaming,
+                    'name': 'Gaming Room Light',
+                    'state': 'on',
+                    'brightness_pct': 60 + (rs.vals[14] % 31),
+                    'transition': 3
+                  }] %}
+                {% endif %}
+                {% if gaming_off >= n and gaming_off <= horizon %}
+                  {% set ns.events = ns.events + [{
+                    'dt': gaming_off.isoformat(),
+                    'entity_id': gaming,
+                    'name': 'Gaming Room Light',
+                    'state': 'off',
+                    'transition': 3
+                  }] %}
+                {% endif %}
+              {% else %}
+                {% set lamp_on = base + timedelta(hours=19, minutes=(30 + rs.vals[15] % 30)) %}
+                {% set lamp_off = lamp_on + timedelta(minutes=(20 + rs.vals[16] % 25)) %}
+                {% if lamp_on >= n and lamp_on <= horizon %}
+                  {% set ns.events = ns.events + [{
+                    'dt': lamp_on.isoformat(),
+                    'entity_id': office_lamp,
+                    'name': 'Office Lamp',
+                    'state': 'on',
+                    'brightness_pct': 35 + (rs.vals[17] % 21),
+                    'transition': 3
+                  }] %}
+                {% endif %}
+                {% if lamp_off >= n and lamp_off <= horizon %}
+                  {% set ns.events = ns.events + [{
+                    'dt': lamp_off.isoformat(),
+                    'entity_id': office_lamp,
+                    'name': 'Office Lamp',
+                    'state': 'off',
+                    'transition': 3
+                  }] %}
+                {% endif %}
+              {% endif %}
+
+              {% if morning %}
+                {% set morning_on = base + timedelta(hours=6, minutes=(40 + rs.vals[18] % 20)) %}
+                {% set morning_off = morning_on + timedelta(minutes=(20 + rs.vals[19] % 20)) %}
+                {% if morning_on >= n and morning_on <= horizon %}
+                  {% set ns.events = ns.events + [{
+                    'dt': morning_on.isoformat(),
+                    'entity_id': office_lamp,
+                    'name': 'Office Lamp',
+                    'state': 'on',
+                    'brightness_pct': 30 + (rs.vals[20] % 21),
+                    'transition': 3
+                  }] %}
+                {% endif %}
+                {% if morning_off >= n and morning_off <= horizon %}
+                  {% set ns.events = ns.events + [{
+                    'dt': morning_off.isoformat(),
+                    'entity_id': office_lamp,
+                    'name': 'Office Lamp',
+                    'state': 'off',
+                    'transition': 3
+                  }] %}
+                {% endif %}
+              {% endif %}
+            {% endfor %}
+
+            {{ ns.events | sort(attribute='dt') }}
+          {% endif %}
+- sensor:
+    - name: "Office Avg Temperature"
+      unique_id: office_avg_temperature
+      device_class: temperature
+      unit_of_measurement: "°C"
+      state_class: measurement
+      availability: >
+        {{ [states('sensor.alpstuga_air_quality_monitor_temperature'), states('sensor.office_mysa_v3_thermostat_temperature')] | select('is_number') | list | length > 0 }}
+      state: >
+        {% set vals = [
+          states('sensor.alpstuga_air_quality_monitor_temperature'),
+          states('sensor.office_mysa_v3_thermostat_temperature')
+        ] | select('is_number') | map('float') | list %}
+        {{ (vals | sum / vals | length) | round(1) }}
+
+    - name: "Office Avg Humidity"
+      unique_id: office_avg_humidity
+      device_class: humidity
+      unit_of_measurement: "%"
+      state_class: measurement
+      availability: >
+        {{ [states('sensor.alpstuga_air_quality_monitor_humidity'), states('sensor.office_mysa_v3_thermostat_humidity')] | select('is_number') | list | length > 0 }}
+      state: >
+        {% set vals = [
+          states('sensor.alpstuga_air_quality_monitor_humidity'),
+          states('sensor.office_mysa_v3_thermostat_humidity')
+        ] | select('is_number') | map('float') | list %}
+        {{ (vals | sum / vals | length) | round(0) }}
+
+    - name: "Master Bedroom Avg Temperature"
+      unique_id: master_bedroom_avg_temperature
+      device_class: temperature
+      unit_of_measurement: "°C"
+      state_class: measurement
+      availability: >
+        {{ [states('sensor.master_bedroom_air_quality_monitor_temperature'), states('sensor.master_bedroom_master_bedroom_mysa_bb_v3_temperature'), states('sensor.master_bedroom_master_washroom_mysa_bb_v3_temperature')] | select('is_number') | list | length > 0 }}
+      state: >
+        {% set vals = [
+          states('sensor.master_bedroom_air_quality_monitor_temperature'),
+          states('sensor.master_bedroom_master_bedroom_mysa_bb_v3_temperature'),
+          states('sensor.master_bedroom_master_washroom_mysa_bb_v3_temperature')
+        ] | select('is_number') | map('float') | list %}
+        {{ (vals | sum / vals | length) | round(1) }}
+
+    - name: "Master Bedroom Avg Humidity"
+      unique_id: master_bedroom_avg_humidity
+      device_class: humidity
+      unit_of_measurement: "%"
+      state_class: measurement
+      availability: >
+        {{ [states('sensor.master_bedroom_air_quality_monitor_humidity'), states('sensor.master_bedroom_master_bedroom_mysa_bb_v3_humidity'), states('sensor.master_bedroom_master_washroom_mysa_bb_v3_humidity')] | select('is_number') | list | length > 0 }}
+      state: >
+        {% set vals = [
+          states('sensor.master_bedroom_air_quality_monitor_humidity'),
+          states('sensor.master_bedroom_master_bedroom_mysa_bb_v3_humidity'),
+          states('sensor.master_bedroom_master_washroom_mysa_bb_v3_humidity')
+        ] | select('is_number') | map('float') | list %}
+        {{ (vals | sum / vals | length) | round(0) }}
+
+    - name: "Gaming Room Avg Temperature"
+      unique_id: gaming_room_avg_temperature
+      device_class: temperature
+      unit_of_measurement: "°C"
+      state_class: measurement
+      availability: >
+        {{ [states('sensor.lwr02_temperature'), states('sensor.gaming_room_gaming_room_mysa_bb_v3_temperature')] | select('is_number') | list | length > 0 }}
+      state: >
+        {% set vals = [
+          states('sensor.lwr02_temperature'),
+          states('sensor.gaming_room_gaming_room_mysa_bb_v3_temperature')
+        ] | select('is_number') | map('float') | list %}
+        {{ (vals | sum / vals | length) | round(1) }}
+
+    - name: "Gaming Room Avg Humidity"
+      unique_id: gaming_room_avg_humidity
+      device_class: humidity
+      unit_of_measurement: "%"
+      state_class: measurement
+      availability: >
+        {{ [states('sensor.lwr02_humidity'), states('sensor.gaming_room_gaming_room_mysa_bb_v3_humidity')] | select('is_number') | list | length > 0 }}
+      state: >
+        {% set vals = [
+          states('sensor.lwr02_humidity'),
+          states('sensor.gaming_room_gaming_room_mysa_bb_v3_humidity')
+        ] | select('is_number') | map('float') | list %}
+        {{ (vals | sum / vals | length) | round(0) }}
+
+# Upper Living Room occupancy sensor:
+# - Turns ON only from real physical presence (LWR02 radar/PIR or Fregata AI person detection).
+# - Stays ON (resets the 2-minute delay_off timer) when Fregata hears speech, laughter, or chatter
+#   while the room is already occupied or the couch light is already on (e.g., guests at dining table).
+# - Audio alone will NEVER turn occupancy ON from an empty room.
+- binary_sensor:
+    - name: "Living Room [U] Combined Occupancy"
+      unique_id: living_room_u_combined_occupancy
+      device_class: occupancy
+      delay_off:
+        minutes: 2
+      state: >
+        {% set visual_or_radar =
+          is_state('binary_sensor.lwr02_occupancy_2', 'on')
+          or is_state('binary_sensor.living_room_u_upper_living_room_person_occupancy', 'on')
+        %}
+        {% set audio_active =
+          is_state('binary_sensor.living_room_u_upper_living_room_speech_sound', 'on')
+          or is_state('binary_sensor.living_room_u_upper_living_room_laughter_sound', 'on')
+          or is_state('binary_sensor.living_room_u_upper_living_room_chatter_sound', 'on')
+        %}
+        {{
+          visual_or_radar
+          or (audio_active and (this.state == 'on' or is_state('light.eve_dimmer_switch_20ecq4101', 'on')))
+        }}
+      attributes:
+        lwr02_occupancy: "{{ states('binary_sensor.lwr02_occupancy_2') }}"
+        fregata_person: "{{ states('binary_sensor.living_room_u_upper_living_room_person_occupancy') }}"
+        fregata_audio: >
+          {{
+            is_state('binary_sensor.living_room_u_upper_living_room_speech_sound', 'on')
+            or is_state('binary_sensor.living_room_u_upper_living_room_laughter_sound', 'on')
+            or is_state('binary_sensor.living_room_u_upper_living_room_chatter_sound', 'on')
+          }}
+
+- sensor:
+    - name: "Tesla Distance From Home"
+      unique_id: tesla_distance_from_home
+      device_class: distance
+      unit_of_measurement: "m"
+      state_class: measurement
+      icon: mdi:map-marker-distance
+      availability: >
+        {{ is_number(states('sensor.tesla_latitude')) and is_number(states('sensor.tesla_longitude')) }}
+      state: >
+        {{ (distance(states('sensor.tesla_latitude') | float, states('sensor.tesla_longitude') | float) * 1000) | round(0) }}
+
+    - name: "Tesla Distance From Garage Approach"
+      unique_id: tesla_distance_from_garage_approach
+      device_class: distance
+      unit_of_measurement: "m"
+      state_class: measurement
+      icon: mdi:garage-open
+      availability: >
+        {{ is_number(states('sensor.tesla_latitude')) and is_number(states('sensor.tesla_longitude')) }}
+      state: >
+        {# Replace zone.home with your approach pin if you use one. #}
+        {% set approach_lat = state_attr('zone.home', 'latitude') | float %}
+        {% set approach_lon = state_attr('zone.home', 'longitude') | float %}
+        {{ (distance(approach_lat, approach_lon, states('sensor.tesla_latitude') | float, states('sensor.tesla_longitude') | float) * 1000) | round(0) }}
+
+- binary_sensor:
+    - name: "Front Door Unlocked"
+      unique_id: front_door_unlocked
+      device_class: lock
+      availability: >
+        {{ states('lock.aqara_smart_lock_u400') not in ['unknown', 'unavailable'] }}
+      state: >
+        {{ is_state('lock.aqara_smart_lock_u400', 'unlocked') }}
+
+    - name: "Garage Door Open"
+      unique_id: garage_door_open
+      device_class: garage_door
+      availability: >
+        {{ states('cover.garage_garage_door_opener_garage_door') not in ['unknown', 'unavailable'] }}
+      state: >
+        {{ states('cover.garage_garage_door_opener_garage_door') in ['open', 'opening'] }}
+
+- trigger:
+    - trigger: state
+      entity_id:
+        - sensor.tesla_state
+        - sensor.tesla_active_route
+        - sensor.tesla_geofence
+        - sensor.tesla_latitude
+        - sensor.tesla_longitude
+        - sensor.tesla_speed
+        - sensor.tesla_battery_level
+    - trigger: time_pattern
+      minutes: "/1"
+    - trigger: homeassistant
+      event: start
+  sensor:
+    - name: "Tesla Trip"
+      unique_id: tesla_trip
+      icon: >
+        {{ 'mdi:car-connected' if is_state('sensor.tesla_state', 'driving') else 'mdi:car-electric' }}
+      state: >
+        {% set driving = is_state('sensor.tesla_state', 'driving') %}
+        {% set dest = state_attr('sensor.tesla_active_route', 'destination') %}
+        {% set dest = dest if dest not in [none, 'None', '', 'nil', 'unknown', 'unavailable'] else none %}
+        {% set geofence = states('sensor.tesla_geofence') %}
+        {% set geofence = geofence if geofence not in ['', 'none', 'None', 'unknown', 'unavailable'] else none %}
+        {% if driving %}
+          {% if dest %}
+            {% set mins = state_attr('sensor.tesla_active_route', 'minutes_to_arrival') %}
+            {% set prev_eta = this.attributes.get('eta') %}
+            {% set prev_dest = this.attributes.get('destination') %}
+            {% if prev_eta and prev_eta not in ['none', 'None', 'unknown', 'unavailable'] and prev_dest == dest %}
+              {{ 'To ' ~ dest ~ ' · ' ~ (as_timestamp(prev_eta) | timestamp_custom('%H:%M')) }}
+            {% elif mins is number %}
+              {{ 'To ' ~ dest ~ ' · ' ~ ((now() + timedelta(minutes=mins)) | as_timestamp | timestamp_custom('%H:%M')) }}
+            {% else %}
+              To {{ dest }}
+            {% endif %}
+          {% else %}
+            Driving
+          {% endif %}
+        {% elif geofence %}
+          Parked · {{ geofence }}
+        {% else %}
+          Parked
+        {% endif %}
+      attributes:
+        status: >
+          {{ 'driving' if is_state('sensor.tesla_state', 'driving') else 'parked' }}
+        destination: >
+          {% set dest = state_attr('sensor.tesla_active_route', 'destination') %}
+          {{ dest if dest not in [none, 'None', '', 'nil', 'unknown', 'unavailable'] else none }}
+        eta: >
+          {% set driving = is_state('sensor.tesla_state', 'driving') %}
+          {% set dest = state_attr('sensor.tesla_active_route', 'destination') %}
+          {% set dest = dest if dest not in [none, 'None', '', 'nil', 'unknown', 'unavailable'] else none %}
+          {% set mins = state_attr('sensor.tesla_active_route', 'minutes_to_arrival') %}
+          {% set prev_eta = this.attributes.get('eta') %}
+          {% set prev_dest = this.attributes.get('destination') %}
+          {% if driving and dest and prev_eta and prev_eta not in ['none', 'None', 'unknown', 'unavailable'] and prev_dest == dest %}
+            {{ prev_eta }}
+          {% elif driving and dest and mins is number %}
+            {{ (now() + timedelta(minutes=mins)).isoformat() }}
+          {% else %}
+            none
+          {% endif %}
+        eta_local: >
+          {% set eta = this.attributes.get('eta') %}
+          {% if eta and eta not in ['none', 'None', 'unknown', 'unavailable'] and is_state('sensor.tesla_state', 'driving') %}
+            {{ as_timestamp(eta) | timestamp_custom('%H:%M') }}
+          {% else %}
+            none
+          {% endif %}
+        minutes_remaining: >
+          {% set eta = this.attributes.get('eta') %}
+          {% if eta and eta not in ['none', 'None', 'unknown', 'unavailable'] and is_state('sensor.tesla_state', 'driving') %}
+            {{ [((as_timestamp(eta) - now().timestamp()) / 60) | round(0), 0] | max }}
+          {% else %}
+            none
+          {% endif %}
+        distance_remaining_km: >
+          {% set miles = state_attr('sensor.tesla_active_route', 'miles_to_arrival') %}
+          {{ (miles * 1.609344) | round(1) if miles is number else none }}
+        traffic_delay_minutes: >
+          {% set delay = state_attr('sensor.tesla_active_route', 'traffic_minutes_delay') %}
+          {{ delay if delay is number else none }}
+        speed: >
+          {{ states('sensor.tesla_speed') }}
+        battery_level: >
+          {{ states('sensor.tesla_battery_level') }}
+        geofence: >
+          {{ states('sensor.tesla_geofence') }}
+        latitude: >
+          {% if is_number(states('sensor.tesla_latitude')) and is_number(states('sensor.tesla_longitude')) %}
+            {{ states('sensor.tesla_latitude') | float }}
+          {% else %}
+            none
+          {% endif %}
+        longitude: >
+          {% if is_number(states('sensor.tesla_latitude')) and is_number(states('sensor.tesla_longitude')) %}
+            {{ states('sensor.tesla_longitude') | float }}
+          {% else %}
+            none
+          {% endif %}
+        updated: >
+          {{ now().isoformat() }}
+
+- sensor:
+    - name: "Tracked Power Plugs"
+      unique_id: tracked_power_plugs
+      unit_of_measurement: W
+      device_class: power
+      state_class: measurement
+      icon: mdi:power-plug
+      state: >
+        {% set ids = [
+          'sensor.grillplats_plug_power',
+          'sensor.grillplats_plug_power_2',
+          'sensor.grillplats_plug_power_3',
+          'sensor.grillplats_plug_power_4'
+        ] %}
+        {{ ids | map('states') | map('float', 0) | sum | round(1) }}
+
+    - name: "Tracked Power AC"
+      unique_id: tracked_power_ac
+      unit_of_measurement: W
+      device_class: power
+      state_class: measurement
+      icon: mdi:snowflake
+      state: >
+        {% set ids = [
+          'sensor.master_bedroom_master_bedroom_mwhma06c2as1_air_conditioner_real_time_power',
+          'sensor.gaming_room_gaming_room_mwhma06c2as1_air_conditioner_real_time_power',
+          'sensor.office_office_mwhma06c2as1_air_conditioner_real_time_power',
+          'sensor.living_room_u_living_room_mwhma18c2as1_air_conditioner_real_time_power'
+        ] %}
+        {{ ids | map('states') | map('float', 0) | sum | round(1) }}
+
+    - name: "Tracked Power Heaters"
+      unique_id: tracked_power_heaters
+      unit_of_measurement: W
+      device_class: power
+      state_class: measurement
+      icon: mdi:radiator
+      state: >
+        {% set ids = [
+          'sensor.office_mysa_v3_thermostat_power',
+          'sensor.master_bedroom_master_bedroom_mysa_bb_v3_power',
+          'sensor.master_bedroom_master_washroom_mysa_bb_v3_power',
+          'sensor.gaming_room_gaming_room_mysa_bb_v3_power'
+        ] %}
+        {{ ids | map('states') | map('float', 0) | sum | round(1) }}
+
+    - name: "Tracked Power Total"
+      unique_id: tracked_power_total
+      unit_of_measurement: W
+      device_class: power
+      state_class: measurement
+      icon: mdi:flash
+      state: >
+        {{ (
+          (states('sensor.tracked_power_plugs') | float(0)) +
+          (states('sensor.tracked_power_ac') | float(0)) +
+          (states('sensor.tracked_power_heaters') | float(0))
+        ) | round(1) }}
+
+    - name: "Tracked Energy Total"
+      unique_id: tracked_energy_total
+      unit_of_measurement: kWh
+      device_class: energy
+      state_class: total_increasing
+      icon: mdi:lightning-bolt-circle
+      state: >
+        {% set ids = [
+          'sensor.grillplats_plug_energy',
+          'sensor.grillplats_plug_energy_2',
+          'sensor.grillplats_plug_energy_3',
+          'sensor.grillplats_plug_energy_4',
+          'sensor.master_bedroom_master_bedroom_mwhma06c2as1_air_conditioner_total_energy_consumption',
+          'sensor.gaming_room_gaming_room_mwhma06c2as1_air_conditioner_total_energy_consumption',
+          'sensor.office_office_mwhma06c2as1_air_conditioner_total_energy_consumption',
+          'sensor.living_room_u_living_room_mwhma18c2as1_air_conditioner_total_energy_consumption',
+          'sensor.office_mysa_v3_thermostat_energy',
+          'sensor.master_bedroom_master_bedroom_mysa_bb_v3_energy',
+          'sensor.master_bedroom_master_washroom_mysa_bb_v3_energy',
+          'sensor.gaming_room_gaming_room_mysa_bb_v3_energy'
+        ] %}
+        {{ ids | map('states') | map('float', 0) | sum | round(2) }}
+
+    - name: "Thread Mesh Summary"
+      unique_id: thread_mesh_summary
+      icon: mdi:lan
+      state: >
+        {% set roles = [
+          'sensor.alpstuga_air_quality_monitor_thread_routing_role',
+          'sensor.alpstuga_air_quality_monitor_thread_routing_role_2',
+          'sensor.aqara_smart_lock_u400_thread_routing_role',
+          'sensor.bilresa_dual_button_thread_routing_role',
+          'sensor.bilresa_dual_button_thread_routing_role_2',
+          'sensor.eve_dimmer_switch_20ecq4101_thread_routing_role',
+          'sensor.gaming_room_light_thread_routing_role',
+          'sensor.grillplats_plug_thread_routing_role',
+          'sensor.grillplats_plug_thread_routing_role_2',
+          'sensor.grillplats_plug_thread_routing_role_3',
+          'sensor.grillplats_plug_thread_routing_role_4',
+          'sensor.kajplats_e26_cws_globe_1100lm_thread_routing_role',
+          'sensor.klippbok_water_leak_sensor_thread_routing_role',
+          'sensor.klippbok_water_leak_sensor_thread_routing_role_2',
+          'sensor.klippbok_water_leak_sensor_thread_routing_role_3',
+          'sensor.klippbok_water_leak_sensor_thread_routing_role_4',
+          'sensor.klippbok_water_leak_sensor_thread_routing_role_5',
+          'sensor.klippbok_water_leak_sensor_thread_routing_role_6',
+          'sensor.living_room_u_myggbett_door_window_sensor_thread_routing_role',
+          'sensor.lwr02_thread_routing_role',
+          'sensor.lwr02_thread_routing_role_2',
+          'sensor.myggbett_door_window_sensor_thread_routing_role',
+          'sensor.myggbett_door_window_sensor_thread_routing_role_2',
+          'sensor.myggbett_door_window_sensor_thread_routing_role_3',
+          'sensor.office_ms01_light_thread_routing_role'
+        ] %}
+        {% set ns = namespace(up=0) %}
+        {% for eid in roles %}
+          {% if states(eid) not in ['unavailable', 'unknown', 'none'] %}
+            {% set ns.up = ns.up + 1 %}
+          {% endif %}
+        {% endfor %}
+        {{ ns.up }}/{{ roles | length }} online
+      attributes:
+        total: 25
+        online: >
+          {% set roles = [
+            'sensor.alpstuga_air_quality_monitor_thread_routing_role',
+            'sensor.alpstuga_air_quality_monitor_thread_routing_role_2',
+            'sensor.aqara_smart_lock_u400_thread_routing_role',
+            'sensor.bilresa_dual_button_thread_routing_role',
+            'sensor.bilresa_dual_button_thread_routing_role_2',
+            'sensor.eve_dimmer_switch_20ecq4101_thread_routing_role',
+            'sensor.gaming_room_light_thread_routing_role',
+            'sensor.grillplats_plug_thread_routing_role',
+            'sensor.grillplats_plug_thread_routing_role_2',
+            'sensor.grillplats_plug_thread_routing_role_3',
+            'sensor.grillplats_plug_thread_routing_role_4',
+            'sensor.kajplats_e26_cws_globe_1100lm_thread_routing_role',
+            'sensor.klippbok_water_leak_sensor_thread_routing_role',
+            'sensor.klippbok_water_leak_sensor_thread_routing_role_2',
+            'sensor.klippbok_water_leak_sensor_thread_routing_role_3',
+            'sensor.klippbok_water_leak_sensor_thread_routing_role_4',
+            'sensor.klippbok_water_leak_sensor_thread_routing_role_5',
+            'sensor.klippbok_water_leak_sensor_thread_routing_role_6',
+            'sensor.living_room_u_myggbett_door_window_sensor_thread_routing_role',
+            'sensor.lwr02_thread_routing_role',
+            'sensor.lwr02_thread_routing_role_2',
+            'sensor.myggbett_door_window_sensor_thread_routing_role',
+            'sensor.myggbett_door_window_sensor_thread_routing_role_2',
+            'sensor.myggbett_door_window_sensor_thread_routing_role_3',
+            'sensor.office_ms01_light_thread_routing_role'
+          ] %}
+          {{ roles | reject('is_state', 'unavailable') | reject('is_state', 'unknown') | list | count }}
+        routers: >
+          {% set roles = [
+            'sensor.alpstuga_air_quality_monitor_thread_routing_role',
+            'sensor.alpstuga_air_quality_monitor_thread_routing_role_2',
+            'sensor.aqara_smart_lock_u400_thread_routing_role',
+            'sensor.bilresa_dual_button_thread_routing_role',
+            'sensor.bilresa_dual_button_thread_routing_role_2',
+            'sensor.eve_dimmer_switch_20ecq4101_thread_routing_role',
+            'sensor.gaming_room_light_thread_routing_role',
+            'sensor.grillplats_plug_thread_routing_role',
+            'sensor.grillplats_plug_thread_routing_role_2',
+            'sensor.grillplats_plug_thread_routing_role_3',
+            'sensor.grillplats_plug_thread_routing_role_4',
+            'sensor.kajplats_e26_cws_globe_1100lm_thread_routing_role',
+            'sensor.klippbok_water_leak_sensor_thread_routing_role',
+            'sensor.klippbok_water_leak_sensor_thread_routing_role_2',
+            'sensor.klippbok_water_leak_sensor_thread_routing_role_3',
+            'sensor.klippbok_water_leak_sensor_thread_routing_role_4',
+            'sensor.klippbok_water_leak_sensor_thread_routing_role_5',
+            'sensor.klippbok_water_leak_sensor_thread_routing_role_6',
+            'sensor.living_room_u_myggbett_door_window_sensor_thread_routing_role',
+            'sensor.lwr02_thread_routing_role',
+            'sensor.lwr02_thread_routing_role_2',
+            'sensor.myggbett_door_window_sensor_thread_routing_role',
+            'sensor.myggbett_door_window_sensor_thread_routing_role_2',
+            'sensor.myggbett_door_window_sensor_thread_routing_role_3',
+            'sensor.office_ms01_light_thread_routing_role'
+          ] %}
+          {{ roles | select('is_state', ['router', 'leader']) | list | count }}
+        offline_devices: >
+          {% set roles = [
+            'sensor.alpstuga_air_quality_monitor_thread_routing_role',
+            'sensor.alpstuga_air_quality_monitor_thread_routing_role_2',
+            'sensor.aqara_smart_lock_u400_thread_routing_role',
+            'sensor.bilresa_dual_button_thread_routing_role',
+            'sensor.bilresa_dual_button_thread_routing_role_2',
+            'sensor.eve_dimmer_switch_20ecq4101_thread_routing_role',
+            'sensor.gaming_room_light_thread_routing_role',
+            'sensor.grillplats_plug_thread_routing_role',
+            'sensor.grillplats_plug_thread_routing_role_2',
+            'sensor.grillplats_plug_thread_routing_role_3',
+            'sensor.grillplats_plug_thread_routing_role_4',
+            'sensor.kajplats_e26_cws_globe_1100lm_thread_routing_role',
+            'sensor.klippbok_water_leak_sensor_thread_routing_role',
+            'sensor.klippbok_water_leak_sensor_thread_routing_role_2',
+            'sensor.klippbok_water_leak_sensor_thread_routing_role_3',
+            'sensor.klippbok_water_leak_sensor_thread_routing_role_4',
+            'sensor.klippbok_water_leak_sensor_thread_routing_role_5',
+            'sensor.klippbok_water_leak_sensor_thread_routing_role_6',
+            'sensor.living_room_u_myggbett_door_window_sensor_thread_routing_role',
+            'sensor.lwr02_thread_routing_role',
+            'sensor.lwr02_thread_routing_role_2',
+            'sensor.myggbett_door_window_sensor_thread_routing_role',
+            'sensor.myggbett_door_window_sensor_thread_routing_role_2',
+            'sensor.myggbett_door_window_sensor_thread_routing_role_3',
+            'sensor.office_ms01_light_thread_routing_role'
+          ] %}
+          {% set ns = namespace(off=[]) %}
+          {% for eid in roles %}
+            {% if states(eid) in ['unavailable', 'unknown', 'none'] %}
+              {% set ns.off = ns.off + [device_attr(eid, 'name_by_user') or device_attr(eid, 'name') or eid] %}
+            {% endif %}
+          {% endfor %}
+          {{ ns.off }}
+
+- trigger:
+    - trigger: sun
+      event: sunrise
+  sensor:
+    - name: "Sunlight Sunrise Cache"
+      unique_id: sunlight_sunrise_cache
+      default_entity_id: sensor.sunlight_sunrise_cache
+      device_class: timestamp
+      state: "{{ now().isoformat() }}"
+      attributes:
+        last_rising_ts: "{{ as_timestamp(now()) | int }}"
+
+- sensor:
+    - name: "Office Air Quality Index"
+      unique_id: office_air_quality_index
+      unit_of_measurement: AQI
+      state_class: measurement
+      icon: mdi:air-filter
+      state: >
+        {% set c = states('sensor.alpstuga_air_quality_monitor_pm2_5') | float(-1) %}
+        {% set bp = [(0.0, 9.0, 0, 50), (9.1, 35.4, 51, 100), (35.5, 55.4, 101, 150), (55.5, 125.4, 151, 200), (125.5, 225.4, 201, 300), (225.5, 325.4, 301, 500)] %}
+        {% if c < 0 %}
+          unknown
+        {% else %}
+          {% set ns = namespace(aqi=500) %}
+          {% for lo_c, hi_c, lo_i, hi_i in bp %}
+            {% if c >= lo_c and c <= hi_c %}
+              {% set ns.aqi = ((hi_i - lo_i) / (hi_c - lo_c) * (c - lo_c) + lo_i) | round(0) %}
+            {% endif %}
+          {% endfor %}
+          {{ ns.aqi }}
+        {% endif %}
+
+    - name: "Master Bedroom Air Quality Index"
+      unique_id: master_bedroom_air_quality_index
+      unit_of_measurement: AQI
+      state_class: measurement
+      icon: mdi:air-filter
+      state: >
+        {% set c = states('sensor.master_bedroom_air_quality_monitor_pm2_5') | float(-1) %}
+        {% set bp = [(0.0, 9.0, 0, 50), (9.1, 35.4, 51, 100), (35.5, 55.4, 101, 150), (55.5, 125.4, 151, 200), (125.5, 225.4, 201, 300), (225.5, 325.4, 301, 500)] %}
+        {% if c < 0 %}
+          unknown
+        {% else %}
+          {% set ns = namespace(aqi=500) %}
+          {% for lo_c, hi_c, lo_i, hi_i in bp %}
+            {% if c >= lo_c and c <= hi_c %}
+              {% set ns.aqi = ((hi_i - lo_i) / (hi_c - lo_c) * (c - lo_c) + lo_i) | round(0) %}
+            {% endif %}
+          {% endfor %}
+          {{ ns.aqi }}
+        {% endif %}
+
+- binary_sensor:
+    - name: "Water Leak Active"
+      unique_id: water_leak_active
+      device_class: problem
+      icon: mdi:water-alert
+      state: >
+        {% set leaks = states.binary_sensor
+          | selectattr('attributes.device_class', 'defined')
+          | selectattr('attributes.device_class', 'eq', 'moisture')
+          | selectattr('state', 'eq', 'on')
+          | list %}
+        {{ leaks | count > 0 }}
+      attributes:
+        active_leaks: >
+          {{ states.binary_sensor
+            | selectattr('attributes.device_class', 'defined')
+            | selectattr('attributes.device_class', 'eq', 'moisture')
+            | selectattr('state', 'eq', 'on')
+            | map(attribute='entity_id') | list }}
+        watched_sensors: >
+          {{ states.binary_sensor
+            | selectattr('attributes.device_class', 'defined')
+            | selectattr('attributes.device_class', 'eq', 'moisture')
+            | map(attribute='entity_id') | list | count }}

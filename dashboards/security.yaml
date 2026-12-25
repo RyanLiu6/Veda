@@ -1,0 +1,284 @@
+views:
+- type: panel
+  title: Map
+  path: map
+  icon: mdi:map-marker-radius
+  cards:
+  - type: vertical-stack
+    cards:
+    - type: horizontal-stack
+      cards:
+      - type: tile
+        entity: sensor.tesla_trip
+        name: Tesla
+        icon: mdi:car-electric
+        vertical: true
+    - type: conditional
+      conditions:
+      - condition: screen
+        media_query: '(min-width: 768px)'
+      card:
+        type: map
+        entities:
+        - entity: sensor.tesla_trip
+          name: Tesla
+        aspect_ratio: '32:9'
+        default_zoom: 14
+        hours_to_show: 24
+        theme_mode: auto
+        auto_fit: true
+    - type: conditional
+      conditions:
+      - condition: screen
+        media_query: '(max-width: 767px)'
+      card:
+        type: map
+        entities:
+        - entity: sensor.tesla_trip
+          name: Tesla
+        aspect_ratio: '4:3'
+        default_zoom: 14
+        hours_to_show: 24
+        theme_mode: auto
+        auto_fit: true
+    - type: horizontal-stack
+      cards:
+      - type: tile
+        entity: sensor.tesla_battery_level
+        name: Tesla Battery
+        icon: mdi:battery
+        color: green
+      - type: tile
+        entity: sensor.tesla_state
+        name: Tesla Status
+        icon: mdi:car-electric
+        color: blue
+- type: sections
+  max_columns: 3
+  title: Cameras
+  path: camera
+  icon: mdi:cctv
+  sections:
+  - type: grid
+    cards:
+    - type: heading
+      heading: Cameras
+      heading_style: title
+      icon: mdi:cctv
+      grid_options:
+        columns: 36
+    - type: conditional
+      conditions:
+      - condition: screen
+        media_query: '(min-width: 768px)'
+      card:
+        type: custom:auto-entities
+        show_empty: true
+        card:
+          type: grid
+          columns: 3
+          square: false
+        card_param: cards
+        filter:
+          include:
+          - entity_id: camera.entrance_front_doorbell
+            options:
+              type: picture-entity
+              camera_view: auto
+              show_state: false
+          - entity_id: camera.living_room_u_upper_living_room
+            options:
+              type: picture-entity
+              camera_view: auto
+              show_state: false
+          - entity_id: camera.living_room_g_lower_living_room
+            options:
+              type: picture-entity
+              camera_view: auto
+              show_state: false
+        sort:
+          method: friendly_name
+        grid_options:
+          columns: 12
+      grid_options:
+        columns: 36
+    - type: conditional
+      conditions:
+      - condition: screen
+        media_query: '(max-width: 767px)'
+      card:
+        type: custom:auto-entities
+        show_empty: true
+        card:
+          type: grid
+          columns: 1
+          square: false
+        card_param: cards
+        filter:
+          include:
+          - entity_id: camera.entrance_front_doorbell
+            options:
+              type: picture-entity
+              camera_view: auto
+              show_state: false
+          - entity_id: camera.living_room_u_upper_living_room
+            options:
+              type: picture-entity
+              camera_view: auto
+              show_state: false
+          - entity_id: camera.living_room_g_lower_living_room
+            options:
+              type: picture-entity
+              camera_view: auto
+              show_state: false
+        sort:
+          method: friendly_name
+        grid_options:
+          columns: 12
+      grid_options:
+        columns: 36
+    column_span: 3
+- type: sections
+  max_columns: 3
+  title: Alarm
+  path: alarm
+  icon: mdi:shield-home
+  sections:
+  - type: grid
+    cards:
+    - type: heading
+      heading: Alarm Control
+      heading_style: title
+      icon: mdi:shield-home
+    - type: alarm-panel
+      entity: alarm_control_panel.home
+      name: Home Alarm
+      states:
+      - arm_night
+      grid_options:
+        columns: 12
+    - type: markdown
+      grid_options:
+        columns: 12
+      content: "{% set configured = state_attr('sensor.alarmo_configured_sensors', 'sensors') or [] %}\n{% set st = states('alarm_control_panel.home') %}\n{% set ns = namespace(open=[], motion=[], unavailable=[]) %}\n{% for sensor in configured %}\n  {% set eid = sensor.entity_id %}\n  {% set name = device_attr(eid, 'name_by_user') or state_attr(eid, 'friendly_name') or eid %}\n  {% if is_state(eid, 'unavailable') or is_state(eid, 'unknown') %}\n    {% set ns.unavailable = ns.unavailable + [name] %}\n  {% elif is_state(eid, 'on') and sensor.type in ['motion', 'occupancy'] %}\n    {% set ns.motion = ns.motion + [name] %}\n  {% elif is_state(eid, 'on') %}\n    {% set ns.open = ns.open + [name] %}\n  {% endif %}\n{% endfor %}\n{% if st == 'armed_night' %}\n<ha-icon icon=\"mdi:shield-moon\" style=\"color: var(--success-color, #4caf50);\"></ha-icon> **Armed Night** · {{ configured | length }} sensors monitored\n{% elif st == 'arming' %}\n<ha-icon icon=\"mdi:shield-sync\" style=\"color: var(--warning-color, #ff9800);\"></ha-icon> **Arming** · exit delay in progress\n{% elif st == 'triggered' %}\n<ha-icon icon=\"mdi:shield-alert\" style=\"color: var(--error-color, #f44336);\"></ha-icon> **Triggered** · check Recent Activity / Discord\n{% else %}\n<ha-icon icon=\"mdi:shield-off-outline\" style=\"color: var(--disabled-text-color);\"></ha-icon> **Disarmed** · Arm Night before bed\n{% endif %}\n\n{% if ns.open %}<ha-icon icon=\"mdi:alert-circle-outline\" style=\"color: var(--error-color, #f44336);\"></ha-icon> **Open:** {{ ns.open | join(', ') }}{% else %}<ha-icon icon=\"mdi:check-circle-outline\" style=\"color: var(--success-color, #4caf50);\"></ha-icon> **Perimeter ready**{% endif %}\n{% if ns.motion %}<ha-icon icon=\"mdi:motion-sensor\" style=\"color: var(--warning-color, #ff9800);\"></ha-icon> **Motion:** {{ ns.motion | join(', ') }}{% endif %}\n{% if ns.unavailable %}<ha-icon icon=\"mdi:help-circle-outline\" style=\"color: var(--disabled-text-color);\"></ha-icon> **Unavailable:** {{ ns.unavailable | join(', ') }}{% endif %}\n"
+  - type: grid
+    cards:
+    - type: heading
+      heading: Water Leak Sensors
+      heading_style: title
+      icon: mdi:water-alert
+    - type: custom:auto-entities
+      show_empty: false
+      card:
+        type: grid
+        columns: 2
+        square: false
+      card_param: cards
+      filter:
+        include:
+        - domain: binary_sensor
+          attributes:
+            device_class: moisture
+          options:
+            type: tile
+      sort:
+        method: friendly_name
+      grid_options:
+        columns: 12
+  - type: grid
+    cards:
+    - type: heading
+      heading: Access
+      heading_style: title
+      icon: mdi:lock
+    - type: tile
+      entity: lock.aqara_smart_lock_u400
+      name: Front Door
+      icon: mdi:door-closed-lock
+      color: indigo
+      grid_options:
+        columns: 6
+    - type: tile
+      entity: lock.garage_garage_door_opener_lock
+      name: GDO blaQ Lock
+      icon: mdi:garage-lock
+      color: teal
+      grid_options:
+        columns: 6
+    - type: tile
+      entity: cover.garage_garage_door_opener_garage_door
+      name: Garage Door
+      icon: mdi:garage
+      color: amber
+      grid_options:
+        columns: 12
+  - type: grid
+    cards:
+    - type: heading
+      heading: Automations
+      heading_style: title
+      icon: mdi:robot
+    - type: entities
+      show_header_toggle: false
+      state_color: true
+      grid_options:
+        columns: 12
+      entities:
+      - entity: input_boolean.vacation_mode
+        name: Vacation Mode
+        icon: mdi:airplane
+      - entity: automation.alarm_auto_disarm_at_7_00_am
+      - entity: automation.alarm_lock_control_discord_log
+      - entity: automation.alarm_sensor_activity_discord_log_fine_tuning
+    - type: button
+      name: Alarmo Settings
+      icon: mdi:shield-cog-outline
+      tap_action:
+        action: navigate
+        navigation_path: /alarmo
+      grid_options:
+        columns: 12
+  - type: grid
+    cards:
+    - type: heading
+      heading: Sensors
+      heading_style: title
+      icon: mdi:radar
+    - type: custom:auto-entities
+      show_empty: true
+      card:
+        type: grid
+        columns: 2
+        square: false
+      card_param: cards
+      filter:
+        include:
+        - domain: binary_sensor
+          attributes:
+            device_class: door
+          options:
+            type: tile
+        - domain: binary_sensor
+          attributes:
+            device_class: window
+          options:
+            type: tile
+      sort:
+        method: friendly_name
+      grid_options:
+        columns: 12
+  - type: grid
+    cards:
+    - type: heading
+      heading: Recent Activity
+      heading_style: title
+      icon: mdi:history
+    - type: logbook
+      target:
+        entity_id:
+        - alarm_control_panel.home
+        - lock.aqara_smart_lock_u400
+        - lock.garage_garage_door_opener_lock
+      hours_to_show: 24
+      grid_options:
+        columns: 12

@@ -1,0 +1,68 @@
+# Supporting Home Assistant configuration for the automations, templates, and
+# scripts in this directory. Merge these keys into /config/configuration.yaml;
+# do not overwrite an existing configuration file with this file directly.
+# input_boolean and group helpers live in helpers.yaml.
+
+default_config:
+
+frontend:
+  themes: !include_dir_merge_named themes
+  extra_module_url:
+    - /local/origami-header.js?v=0.4.3
+
+automation: !include automations.yaml
+scene: !include scenes.yaml
+script: !include scripts.yaml
+template: !include templates.yaml
+mqtt: !include mqtt.yaml
+
+command_line:
+  - sensor:
+      name: Alarmo Configured Sensors
+      unique_id: alarmo_configured_sensors
+      command: "python3 /config/scripts/alarmo_sensors.py"
+      value_template: "{{ value_json.count }}"
+      json_attributes:
+        - sensors
+      scan_interval: 30
+
+homekit:
+  - name: Fregata Presence
+    port: 21065
+    filter:
+      include_entities:
+        - binary_sensor.living_room_u_upper_living_room_person_occupancy
+        - binary_sensor.living_room_g_lower_living_room_person_occupancy
+        - input_boolean.front_doorbell_pressed
+    entity_config:
+      binary_sensor.living_room_u_upper_living_room_person_occupancy:
+        name: Upper Living Room Person
+      binary_sensor.living_room_g_lower_living_room_person_occupancy:
+        name: Lower Living Room Person
+      input_boolean.front_doorbell_pressed:
+        name: Front Doorbell Pressed
+  - name: Garage Door
+    port: 21066
+    filter:
+      include_entities:
+        - cover.garage_garage_door_opener_garage_door
+        - light.garage_garage_door_opener_garage_light
+        - binary_sensor.garage_garage_door_opener_motion
+    entity_config:
+      cover.garage_garage_door_opener_garage_door:
+        name: Garage Door
+      light.garage_garage_door_opener_garage_light:
+        name: Garage Light
+      binary_sensor.garage_garage_door_opener_motion:
+        name: Garage Motion
+
+shell_command:
+  # Reads /config/scripts/tapo_cameras.json and /config/secrets.yaml.
+  sync_tapo_time: "python3 /config/scripts/sync_tapo_time.py"
+
+rest_command:
+  discord_alarm_log:
+    url: !secret discord_webhook_url
+    method: POST
+    content_type: "application/json"
+    payload: '{"content": {{ message | tojson }}}'
