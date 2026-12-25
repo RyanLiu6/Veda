@@ -1,0 +1,134 @@
+views:
+- type: sections
+  max_columns: 3
+  title: Energy
+  path: energy
+  icon: mdi:flash
+  sections:
+  - type: grid
+    column_span: 2
+    cards:
+    - type: heading
+      heading: Energy
+      heading_style: title
+      icon: mdi:flash
+    - type: custom:outlined-energy-card
+      title: Energy
+      mode: chart
+      energy_entities:
+      - entity: sensor.grillplats_plug_energy
+        name: MB Plug
+      - entity: sensor.grillplats_plug_energy_2
+        name: Hallway Plug
+      - entity: sensor.grillplats_plug_energy_3
+        name: Mini Fridge
+      - entity: sensor.grillplats_plug_energy_4
+        name: Mini Freezer
+      - entity: sensor.office_mysa_v3_thermostat_energy
+        name: Office Heat
+      - entity: sensor.gaming_room_gaming_room_mysa_bb_v3_energy
+        name: Gaming Heat
+      - entity: sensor.master_bedroom_master_bedroom_mysa_bb_v3_energy
+        name: MB Heat
+      - entity: sensor.master_bedroom_master_washroom_mysa_bb_v3_energy
+        name: MB Washroom Heat
+      - entity: sensor.office_office_mwhma06c2as1_air_conditioner_total_energy_consumption
+        name: Office AC
+      - entity: sensor.living_room_u_living_room_mwhma18c2as1_air_conditioner_total_energy_consumption
+        name: Living Room AC
+      - entity: sensor.master_bedroom_master_bedroom_mwhma06c2as1_air_conditioner_total_energy_consumption
+        name: MB AC
+      - entity: sensor.gaming_room_gaming_room_mwhma06c2as1_air_conditioner_total_energy_consumption
+        name: Gaming AC
+      grid_options:
+        columns: 24
+  - type: grid
+    cards:
+    - type: custom:outlined-energy-card
+      title: Weekly usage share
+      mode: weekly
+      energy_entities:
+      - entity: sensor.grillplats_plug_energy
+        name: MB Plug
+      - entity: sensor.grillplats_plug_energy_2
+        name: Hallway Plug
+      - entity: sensor.grillplats_plug_energy_3
+        name: Mini Fridge
+      - entity: sensor.grillplats_plug_energy_4
+        name: Mini Freezer
+      - entity: sensor.office_mysa_v3_thermostat_energy
+        name: Office Heat
+      - entity: sensor.gaming_room_gaming_room_mysa_bb_v3_energy
+        name: Gaming Heat
+      - entity: sensor.master_bedroom_master_bedroom_mysa_bb_v3_energy
+        name: MB Heat
+      - entity: sensor.master_bedroom_master_washroom_mysa_bb_v3_energy
+        name: MB Washroom Heat
+      - entity: sensor.office_office_mwhma06c2as1_air_conditioner_total_energy_consumption
+        name: Office AC
+      - entity: sensor.living_room_u_living_room_mwhma18c2as1_air_conditioner_total_energy_consumption
+        name: Living Room AC
+      - entity: sensor.master_bedroom_master_bedroom_mwhma06c2as1_air_conditioner_total_energy_consumption
+        name: MB AC
+      - entity: sensor.gaming_room_gaming_room_mwhma06c2as1_air_conditioner_total_energy_consumption
+        name: Gaming AC
+      grid_options:
+        columns: 12
+- type: sections
+  max_columns: 3
+  title: Batteries & Plugs
+  path: batteries
+  icon: mdi:battery-charging
+  sections:
+  - type: grid
+    cards:
+    - type: heading
+      heading: Batteries
+      heading_style: title
+      icon: mdi:battery-80
+    - type: custom:auto-entities
+      show_empty: false
+      card:
+        type: grid
+        columns: 2
+        square: false
+      card_param: cards
+      filter:
+        include:
+        - domain: sensor
+          attributes:
+            device_class: battery
+          options:
+            type: tile
+        exclude:
+        - entity_id: '*pixel*'
+        - entity_id: '*iphone*'
+        - entity_id: '*phone*'
+      sort:
+        method: state
+        numeric: true
+      grid_options:
+        columns: 12
+  - type: grid
+    cards:
+    - type: heading
+      heading: Smart Plugs
+      heading_style: title
+      icon: mdi:power-plug
+    - type: custom:auto-entities
+      show_empty: true
+      card:
+        type: grid
+        columns: 2
+        square: false
+      card_param: cards
+      filter:
+        include:
+        - domain: switch
+          entity_id: '*plug*'
+          options:
+            type: tile
+      sort:
+        method: friendly_name
+      grid_options:
+        columns: 12

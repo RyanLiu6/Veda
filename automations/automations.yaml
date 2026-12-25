@@ -1,0 +1,1416 @@
+# Sanitized copy of the Nexus Home Assistant automations.
+# Notification targets, personal names, secrets, and gate coordinates are
+# placeholders; see README.
+- id: '1790572467393'
+  alias: Frontend - Auto Catppuccin Theme (Day/Night)
+  description: Sets Catppuccin Latte during daytime (sunrise to sunset) and Catppuccin
+    Mocha at nighttime.
+  triggers:
+  - trigger: homeassistant
+    event: start
+  - trigger: sun
+    event: sunrise
+  - trigger: sun
+    event: sunset
+  actions:
+  - if:
+    - condition: state
+      entity_id: sun.sun
+      state: above_horizon
+    then:
+    - action: frontend.set_theme
+      data:
+        name: Catppuccin Latte
+        mode: light
+    - action: frontend.set_theme
+      data:
+        name: Catppuccin Latte
+        mode: dark
+    else:
+    - action: frontend.set_theme
+      data:
+        name: Catppuccin Mocha
+        mode: dark
+    - action: frontend.set_theme
+      data:
+        name: Catppuccin Mocha
+        mode: light
+  mode: single
+- id: grillplats_always_on
+  alias: GRILLPLATS — Always On
+  description: Forces GRILLPLATS plugs back on whenever they are turned off, whether
+    by HomeKit, a scene, or any other source.
+  triggers:
+  - id: plug_turned_off
+    entity_id:
+    - switch.grillplats_plug_4
+    - switch.grillplats_plug_3
+    from:
+    - 'on'
+    to:
+    - 'off'
+    trigger: state
+  - id: periodic_check
+    minutes: /2
+    trigger: time_pattern
+  - id: ha_start
+    event: start
+    trigger: homeassistant
+  conditions:
+  - condition: or
+    conditions:
+    - condition: state
+      entity_id: switch.grillplats_plug_4
+      state:
+      - 'off'
+    - condition: state
+      entity_id: switch.grillplats_plug_3
+      state:
+      - 'off'
+  actions:
+  - if:
+    - condition: trigger
+      id: plug_turned_off
+    then:
+    - delay:
+        seconds: 2
+  - target:
+      entity_id:
+      - switch.grillplats_plug_4
+      - switch.grillplats_plug_3
+    action: switch.turn_on
+    data: {}
+  - data:
+      name: GRILLPLATS Watchdog
+      message: 'Forced GRILLPLATS on (trigger: {{ trigger.id }})'
+    action: logbook.log
+  mode: restart
+- id: '1795593312427'
+  alias: Gaming Room — Occupancy Light
+  description: Turns gaming room light on with LWR02 occupancy when lux < 120 lx (or when lux drops below 120 lx while occupied)
+    and off after 60s clear. A manual off while occupied stays off until the room clears.
+  triggers:
+  - id: occupied
+    trigger: state
+    entity_id:
+    - binary_sensor.lwr02_occupancy
+    to: 'on'
+  - id: dark
+    trigger: numeric_state
+    entity_id:
+    - sensor.lwr02_illuminance
+    below: 120
+  - id: clear
+    trigger: state
+    entity_id:
+    - binary_sensor.lwr02_occupancy
+    to: 'off'
+    for:
+      seconds: 60
+  - alias: Light turned off while still occupied
+    id: relight
+    trigger: state
+    entity_id: light.gaming_room_ms01_light
+    from: 'on'
+    to: 'off'
+    for:
+      seconds: 15
+  - alias: Light turned off manually
+    id: manual_off
+    trigger: state
+    entity_id: light.gaming_room_ms01_light
+    from: 'on'
+    to: 'off'
+  conditions:
+  - condition: state
+    entity_id: input_boolean.vacation_mode
+    state: 'off'
+  actions:
+  - choose:
+    - conditions:
+      - condition: trigger
+        id:
+        - occupied
+        - dark
+        - relight
+      - condition: state
+        entity_id: input_boolean.gaming_room_light_manual_off
+        state: 'off'
+      - condition: state
+        entity_id: binary_sensor.lwr02_occupancy
+        state: 'on'
+      - condition: state
+        entity_id: light.gaming_room_ms01_light
+        state: 'off'
+      - condition: numeric_state
+        entity_id: sensor.lwr02_illuminance
+        below: 120
+      - condition: template
+        value_template: '{{ (now() - states.light.gaming_room_ms01_light.last_changed).total_seconds()
+          > 15 }}'
+      sequence:
+      - action: light.turn_on
+        target:
+          entity_id: light.gaming_room_ms01_light
+    - conditions:
+      - condition: trigger
+        id: manual_off
+      - condition: state
+        entity_id: binary_sensor.lwr02_occupancy
+        state: 'on'
+      - condition: template
+        value_template: '{{ trigger.to_state.context.user_id is not none or trigger.to_state.context.parent_id
+          is none }}'
+      sequence:
+      - action: input_boolean.turn_on
+        target:
+          entity_id: input_boolean.gaming_room_light_manual_off
+    - conditions:
+      - condition: trigger
+        id: clear
+      sequence:
+      - action: input_boolean.turn_off
+        target:
+          entity_id: input_boolean.gaming_room_light_manual_off
+      - if:
+        - condition: state
+          entity_id: light.gaming_room_ms01_light
+          state: 'on'
+        then:
+        - action: light.turn_off
+          target:
+            entity_id: light.gaming_room_ms01_light
+  mode: restart
+- id: '1795593346834'
+  alias: Living Room — Motion & Occupancy Light
+  description: Turns Couch Lights ON (100%) when LWR02 radar or Fregata AI sees someone
+    and room is dim (<250 lx). Keeps lights ON for 2 minutes after last presence or Fregata
+    speech/laughter/chatter, then turns OFF. A manual off while occupied stays off until the room clears.
+    Skipped during Vacation Mode.
+  triggers:
+  - alias: Room became occupied (LWR02 radar or Fregata person)
+    id: occupied
+    trigger: state
+    entity_id:
+    - binary_sensor.living_room_u_combined_occupancy
+    to: 'on'
+  - alias: Room got dim (< 250 lx) while already occupied
+    id: dark
+    trigger: numeric_state
+    entity_id:
+    - sensor.lwr02_illuminance_2
+    below: 250
+  - alias: Room clear for 2m (no radar, person, or speech/laughter/chatter)
+    id: clear
+    trigger: state
+    entity_id:
+    - binary_sensor.living_room_u_combined_occupancy
+    to: 'off'
+  - alias: Light turned off while still occupied
+    id: relight
+    trigger: state
+    entity_id: light.eve_dimmer_switch_20ecq4101
+    from: 'on'
+    to: 'off'
+    for:
+      seconds: 15
+  - alias: Light turned off manually
+    id: manual_off
+    trigger: state
+    entity_id: light.eve_dimmer_switch_20ecq4101
+    from: 'on'
+    to: 'off'
+  conditions:
+  - condition: state
+    entity_id: input_boolean.vacation_mode
+    state: 'off'
+  actions:
+  - choose:
+    - conditions:
+      - condition: trigger
+        id:
+        - occupied
+        - dark
+        - relight
+      - condition: state
+        entity_id: input_boolean.living_room_light_manual_off
+        state: 'off'
+      - condition: state
+        entity_id: binary_sensor.living_room_u_combined_occupancy
+        state: 'on'
+      - condition: state
+        entity_id: light.eve_dimmer_switch_20ecq4101
+        state: 'off'
+      - condition: numeric_state
+        entity_id: sensor.lwr02_illuminance_2
+        below: 250
+      - condition: template
+        value_template: '{{ (now() - states.light.eve_dimmer_switch_20ecq4101.last_changed).total_seconds()
+          > 5 }}'
+      sequence:
+      - action: light.turn_on
+        target:
+          entity_id: light.eve_dimmer_switch_20ecq4101
+        data:
+          brightness_pct: 100
+    - conditions:
+      - condition: trigger
+        id: manual_off
+      - condition: state
+        entity_id: binary_sensor.living_room_u_combined_occupancy
+        state: 'on'
+      - condition: template
+        value_template: '{{ trigger.to_state.context.user_id is not none or trigger.to_state.context.parent_id
+          is none }}'
+      sequence:
+      - action: input_boolean.turn_on
+        target:
+          entity_id: input_boolean.living_room_light_manual_off
+    - conditions:
+      - condition: trigger
+        id: clear
+      sequence:
+      - action: input_boolean.turn_off
+        target:
+          entity_id: input_boolean.living_room_light_manual_off
+      - if:
+        - condition: state
+          entity_id: light.eve_dimmer_switch_20ecq4101
+          state: 'on'
+        then:
+        - action: light.turn_off
+          target:
+            entity_id: light.eve_dimmer_switch_20ecq4101
+  mode: restart
+- id: vacation_mode_execute_schedule
+  alias: Vacation Mode — Execute Schedule
+  description: Executes due light events from sensor.vacation_schedule. Uses a 15-minute
+    catch-up window so a short HA restart does not skip an event, and skips events
+    whose light is already in the requested state.
+  triggers:
+  - trigger: time_pattern
+    minutes: /1
+  conditions:
+  - condition: state
+    entity_id: input_boolean.vacation_mode
+    state: 'on'
+  actions:
+  - variables:
+      due_events: >
+        {% set ns = namespace(out=[]) %}
+        {% for e in state_attr('sensor.vacation_schedule', 'events') | default([], true) %}
+          {% set age = (now() - as_datetime(e.dt)).total_seconds() %}
+          {% if -1 <= age <= 900 %}
+            {% set ns.out = ns.out + [e] %}
+          {% endif %}
+        {% endfor %}
+        {{ ns.out }}
+  - repeat:
+      for_each: '{{ due_events }}'
+      sequence:
+      - variables:
+          current: '{{ states(repeat.item.entity_id) }}'
+      - if:
+        - condition: template
+          value_template: '{{ current != repeat.item.state }}'
+        then:
+        - if:
+          - condition: template
+            value_template: '{{ repeat.item.state == ''on'' }}'
+          then:
+          - action: light.turn_on
+            continue_on_error: true
+            target:
+              entity_id: '{{ repeat.item.entity_id }}'
+            data:
+              brightness_pct: '{{ repeat.item.brightness_pct | default(80) | int }}'
+              transition: '{{ repeat.item.transition | default(3) | int }}'
+          else:
+          - action: light.turn_off
+            continue_on_error: true
+            target:
+              entity_id: '{{ repeat.item.entity_id }}'
+            data:
+              transition: '{{ repeat.item.transition | default(3) | int }}'
+        - action: logbook.log
+          continue_on_error: true
+          data:
+            name: Vacation Lights
+            message: '{{ repeat.item.name }} -> {{ repeat.item.state }}'
+            entity_id: '{{ repeat.item.entity_id }}'
+  mode: single
+- id: vacation_mode_cleanup_lights
+  alias: Vacation Mode — Turn Off Schedule Lights
+  description: Turns off the vacation-controlled lights when Vacation Mode is disabled.
+  triggers:
+  - trigger: state
+    entity_id: input_boolean.vacation_mode
+    to: 'off'
+  conditions:
+  - condition: template
+    value_template: '{{ trigger.from_state.state not in ["unknown", "unavailable"] }}'
+  actions:
+  - action: light.turn_off
+    continue_on_error: true
+    target:
+      entity_id: "{{ expand('group.vacation_lights') | map(attribute='entity_id') | list }}"
+    data:
+      transition: 3
+  mode: single
+- id: vacation_mode_nightly_off
+  alias: Vacation Mode — Nightly Safety Off
+  description: Turns off all vacation-controlled lights at 23:30 or after a late HA
+    restart, so a missed event cannot leave lights on overnight.
+  triggers:
+  - trigger: time
+    at: '23:30:00'
+  - trigger: homeassistant
+    event: start
+  conditions:
+  - condition: state
+    entity_id: input_boolean.vacation_mode
+    state: 'on'
+  - condition: template
+    value_template: '{{ trigger.platform == "time" or now().hour >= 23 or now().hour < 5 }}'
+  actions:
+  - action: light.turn_off
+    continue_on_error: true
+    target:
+      entity_id: "{{ expand('group.vacation_lights') | map(attribute='entity_id') | list }}"
+    data:
+      transition: 3
+  mode: single
+- id: safety_water_leak_alert
+  alias: Safety — Water Leak Emergency Alert
+  description: Dynamic moisture-sensor alert with startup check, 15-minute reminders
+    while any leak remains active, and a clear notification once all sensors are dry.
+  triggers:
+  - id: leak_started
+    trigger: state
+    entity_id: binary_sensor.water_leak_active
+    to: 'on'
+  - id: leak_cleared
+    trigger: state
+    entity_id: binary_sensor.water_leak_active
+    from: 'on'
+    to: 'off'
+    for:
+      minutes: 1
+  - id: startup
+    trigger: homeassistant
+    event: start
+  - id: reminder
+    trigger: time_pattern
+    minutes: /15
+  actions:
+  - variables:
+      active_leaks: >
+        {{ state_attr('binary_sensor.water_leak_active', 'active_leaks') or [] }}
+      leak_summary: >
+        {% set ns = namespace(names=[]) %}
+        {% for eid in active_leaks %}
+          {% set name = state_attr(eid, 'friendly_name') or eid %}
+          {% set area = area_name(eid) or 'Unknown area' %}
+          {% set ns.names = ns.names + [name ~ ' (' ~ area ~ ')'] %}
+        {% endfor %}
+        {{ ns.names | join(', ') }}
+      leak_prefix: >
+        {% if trigger.id == 'reminder' %}Water leak still active
+        {% elif trigger.id == 'startup' %}Water leak active at HA startup
+        {% else %}Moisture detected{% endif %}
+  - choose:
+    - conditions:
+      - condition: template
+        value_template: >
+          {{ trigger.id in ['leak_started', 'startup', 'reminder']
+             and active_leaks | count > 0 }}
+      sequence:
+      - action: logbook.log
+        continue_on_error: true
+        data:
+          name: Water Leak Alert
+          message: "Active leak(s): {{ leak_summary }} (source: {{ trigger.id }})"
+      - action: notify.mobile_app_phone_1
+        continue_on_error: true
+        data:
+          title: 🚨 Water Leak Detected!
+          message: "{{ leak_prefix }}: {{ leak_summary }}."
+          data:
+            push:
+              sound:
+                name: default
+                critical: 1
+                volume: 1.0
+              interruption-level: critical
+      - action: notify.mobile_app_phone_2
+        continue_on_error: true
+        data:
+          title: 🚨 Water Leak Detected!
+          message: "{{ leak_prefix }}: {{ leak_summary }}."
+          data:
+            ttl: 0
+            priority: high
+            channel: alerts
+      - action: notify.mobile_app_phone_3
+        continue_on_error: true
+        data:
+          title: 🚨 Water Leak Detected!
+          message: "{{ leak_prefix }}: {{ leak_summary }}."
+          data:
+            ttl: 0
+            priority: high
+            channel: alerts
+    - conditions:
+      - condition: template
+        value_template: "{{ trigger.id == 'leak_cleared' and active_leaks | count == 0 }}"
+      sequence:
+      - action: logbook.log
+        continue_on_error: true
+        data:
+          name: Water Leak Alert
+          message: "All water leak sensors report dry — alert cleared."
+      - action: notify.mobile_app_phone_1
+        continue_on_error: true
+        data:
+          title: ✅ Water Leak Cleared
+          message: All water leak sensors are dry again.
+          data:
+            push:
+              interruption-level: time-sensitive
+      - action: notify.mobile_app_phone_2
+        continue_on_error: true
+        data:
+          title: ✅ Water Leak Cleared
+          message: All water leak sensors are dry again.
+          data: {}
+      - action: notify.mobile_app_phone_3
+        continue_on_error: true
+        data:
+          title: ✅ Water Leak Cleared
+          message: All water leak sensors are dry again.
+          data: {}
+  mode: queued
+- id: air_quality_high_co2_alert
+  alias: Air Quality — High CO₂ Reminder
+  description: Notifies when Office or Master Bedroom CO2 stays above 1200 ppm for
+    15 minutes during waking hours.
+  triggers:
+  - trigger: numeric_state
+    entity_id:
+    - sensor.alpstuga_air_quality_monitor_carbon_dioxide
+    - sensor.master_bedroom_air_quality_monitor_carbon_dioxide
+    above: 1200
+    for:
+      minutes: 15
+  conditions:
+  - condition: time
+    after: 08:00:00
+    before: '23:00:00'
+  actions:
+  - action: notify.mobile_app_phone_1
+    continue_on_error: true
+    data:
+      title: 💨 High CO₂ in {{ area_name(trigger.entity_id) or trigger.to_state.name
+        }}
+      message: CO₂ is at {{ trigger.to_state.state }} ppm — consider cracking a window.
+      data:
+        push:
+          interruption-level: time-sensitive
+  - action: notify.mobile_app_phone_2
+    continue_on_error: true
+    data:
+      title: 💨 High CO₂ in {{ area_name(trigger.entity_id) or trigger.to_state.name
+        }}
+      message: CO₂ is at {{ trigger.to_state.state }} ppm — consider cracking a window.
+      data: {}
+  - action: notify.mobile_app_phone_3
+    continue_on_error: true
+    data:
+      title: 💨 High CO₂ in {{ area_name(trigger.entity_id) or trigger.to_state.name
+        }}
+      message: CO₂ is at {{ trigger.to_state.state }} ppm — consider cracking a window.
+      data: {}
+  mode: parallel
+- id: maintenance_weekly_low_battery_digest
+  alias: Maintenance — Daily Low Battery Digest
+  description: Every day at 10:00 AM, sends a single digest if any smart-home sensor
+    battery is below 20%.
+  triggers:
+  - trigger: time
+    at: '10:00:00'
+  actions:
+  - variables:
+      low_batteries: '{% set ns = namespace(items=[]) %}{% for s in states.sensor
+        | selectattr(''attributes.device_class'', ''defined'') | selectattr(''attributes.device_class'',
+        ''eq'', ''battery'') %}  {% if ''phone'' not in s.entity_id %}    {% if s.state
+        | is_number and (s.state | float) < 20 %}      {% set ns.items = ns.items
+        + [s.name ~ '' ('' ~ (s.state | int) ~ ''%)''] %}    {% endif %}  {% endif
+        %}{% endfor %}{{ ns.items }}'
+  - if:
+    - condition: template
+      value_template: '{{ low_batteries | length > 0 }}'
+    then:
+    - action: notify.mobile_app_phone_1
+      continue_on_error: true
+      data:
+        title: 🔋 Low Battery Digest
+        message: 'Sensors below 20%: {{ low_batteries | join('', '') }}'
+        data:
+          push:
+            interruption-level: time-sensitive
+    - action: notify.mobile_app_phone_2
+      continue_on_error: true
+      data:
+        title: 🔋 Low Battery Digest
+        message: 'Sensors below 20%: {{ low_batteries | join('', '') }}'
+        data: {}
+    - action: notify.mobile_app_phone_3
+      continue_on_error: true
+      data:
+        title: 🔋 Low Battery Digest
+        message: 'Sensors below 20%: {{ low_batteries | join('', '') }}'
+        data: {}
+  mode: single
+- id: reset_front_doorbell_pressed
+  alias: Front Doorbell — Reset Dummy Switch
+  description: Automatically resets input_boolean.front_doorbell_pressed to off after
+    being on for 2 seconds.
+  triggers:
+  - trigger: state
+    entity_id:
+    - input_boolean.front_doorbell_pressed
+    to: 'on'
+    for:
+      hours: 0
+      minutes: 0
+      seconds: 2
+  conditions:
+  - condition: template
+    value_template: '{{ trigger.from_state.state not in ["unknown", "unavailable"] }}'
+  actions:
+  - action: input_boolean.turn_off
+    target:
+      entity_id: input_boolean.front_doorbell_pressed
+  mode: single
+- id: security_front_doorbell_notification
+  alias: Security — Front Doorbell Notification
+  description: Sends a push notification when the Aqara G400 front doorbell is pressed,
+    opening the Entrance view on tap.
+  triggers:
+  - trigger: state
+    entity_id:
+    - input_boolean.front_doorbell_pressed
+    to: 'on'
+  conditions:
+  - condition: template
+    value_template: '{{ trigger.from_state.state not in ["unknown", "unavailable"] }}'
+  actions:
+  - action: notify.mobile_app_phone_1
+    continue_on_error: true
+    data:
+      title: 🔔 Front Doorbell
+      message: Someone is at the front door.
+      data:
+        url: /dashboard-home/room-entrance
+        push:
+          interruption-level: time-sensitive
+  - action: notify.mobile_app_phone_2
+    continue_on_error: true
+    data:
+      title: 🔔 Front Doorbell
+      message: Someone is at the front door.
+      data:
+        ttl: 0
+        priority: high
+        channel: alerts
+        clickAction: /dashboard-home/room-entrance
+  - action: notify.mobile_app_phone_3
+    continue_on_error: true
+    data:
+      title: 🔔 Front Doorbell
+      message: Someone is at the front door.
+      data:
+        ttl: 0
+        priority: high
+        channel: alerts
+        clickAction: /dashboard-home/room-entrance
+  mode: single
+- id: cameras_sync_tapo_time
+  alias: Cameras — Sync Tapo Time (ONVIF)
+  description: Pushes current UTC time and the configured local timezone to offline Tapo
+    C120 cameras over local ONVIF on HA startup and every 6 hours.
+  triggers:
+  - trigger: homeassistant
+    event: start
+  - trigger: time_pattern
+    hours: /6
+  actions:
+  - action: shell_command.sync_tapo_time
+  mode: single
+- id: security_garage_door_auto_close
+  alias: Security — Garage Door Auto-Close (10m)
+  description: Closes the garage door if left open for 10+ minutes with no garage
+    motion for 5+ minutes. Checks the obstruction beam first, verifies closure, and
+    sends alerts if obstructed or if closing fails.
+  triggers:
+  - id: open_10m
+    trigger: state
+    entity_id:
+    - cover.garage_garage_door_opener_garage_door
+    to: open
+    for:
+      minutes: 10
+  - id: motion_clear_5m
+    trigger: state
+    entity_id:
+    - binary_sensor.garage_garage_door_opener_motion
+    to: 'off'
+    for:
+      minutes: 5
+  - id: obstruction_cleared
+    trigger: state
+    entity_id:
+    - binary_sensor.garage_garage_door_opener_obstruction
+    to: 'off'
+    for:
+      minutes: 1
+  conditions:
+  - condition: state
+    entity_id: cover.garage_garage_door_opener_garage_door
+    state: open
+    for:
+      minutes: 10
+  - condition: state
+    entity_id: binary_sensor.garage_garage_door_opener_motion
+    state: 'off'
+    for:
+      minutes: 5
+  actions:
+  - if:
+    - condition: state
+      entity_id: binary_sensor.garage_garage_door_opener_obstruction
+      state: 'on'
+    then:
+    - action: logbook.log
+      data:
+        name: Garage Auto-Close
+        message: Skipped closing — obstruction detected on safety beam.
+    - action: notify.mobile_app_phone_1
+      continue_on_error: true
+      data:
+        title: ⚠️ Garage Door Obstructed
+        message: Garage door has been open for 10+ minutes, but an obstruction is
+          blocking it from auto-closing (trigger {{ trigger.id }}). Will retry once
+          cleared.
+        data:
+          url: /dashboard-home/room-garage
+          push:
+            interruption-level: time-sensitive
+    - action: notify.mobile_app_phone_2
+      continue_on_error: true
+      data:
+        title: ⚠️ Garage Door Obstructed
+        message: Garage door has been open for 10+ minutes, but an obstruction is
+          blocking it from auto-closing (trigger {{ trigger.id }}). Will retry once
+          cleared.
+        data:
+          ttl: 0
+          priority: high
+          channel: alerts
+          clickAction: /dashboard-home/room-garage
+    - action: notify.mobile_app_phone_3
+      continue_on_error: true
+      data:
+        title: ⚠️ Garage Door Obstructed
+        message: Garage door has been open for 10+ minutes, but an obstruction is
+          blocking it from auto-closing (trigger {{ trigger.id }}). Will retry once
+          cleared.
+        data:
+          ttl: 0
+          priority: high
+          channel: alerts
+          clickAction: /dashboard-home/room-garage
+    else:
+    - action: logbook.log
+      data:
+        name: Garage Auto-Close
+        message: 'Auto-closing garage door after 10+ minutes open with no motion (trigger: {{ trigger.id }}).'
+    - action: notify.mobile_app_phone_1
+      continue_on_error: true
+      data:
+        title: Garage door closing
+        message: Garage door has been open for 10+ minutes with no motion; closing
+          now (trigger {{ trigger.id }}).
+        data:
+          url: /dashboard-home/room-garage
+          push:
+            interruption-level: time-sensitive
+    - action: notify.mobile_app_phone_2
+      continue_on_error: true
+      data:
+        title: Garage door closing
+        message: Garage door has been open for 10+ minutes with no motion; closing
+          now (trigger {{ trigger.id }}).
+        data:
+          ttl: 0
+          priority: high
+          channel: alerts
+          clickAction: /dashboard-home/room-garage
+    - action: notify.mobile_app_phone_3
+      continue_on_error: true
+      data:
+        title: Garage door closing
+        message: Garage door has been open for 10+ minutes with no motion; closing
+          now (trigger {{ trigger.id }}).
+        data:
+          ttl: 0
+          priority: high
+          channel: alerts
+          clickAction: /dashboard-home/room-garage
+    - action: cover.close_cover
+      target:
+        entity_id: cover.garage_garage_door_opener_garage_door
+    - wait_template: '{{ is_state("cover.garage_garage_door_opener_garage_door", "closed") }}'
+      timeout: '00:00:45'
+      continue_on_timeout: true
+    - if:
+      - condition: template
+        value_template: '{{ not wait.completed }}'
+      then:
+      - action: logbook.log
+        data:
+          name: Garage Auto-Close
+          message: 'Failed to close garage door — still {{ states("cover.garage_garage_door_opener_garage_door") }}.'
+      - action: notify.mobile_app_phone_1
+        continue_on_error: true
+        data:
+          title: 🚨 Garage Door Failed to Close
+          message: 'Auto-close ran after 10+ minutes open (trigger: {{ trigger.id }}), but the garage door is still {{ states("cover.garage_garage_door_opener_garage_door") }}. Please check.'
+          data:
+            url: /dashboard-home/room-garage
+            push:
+              sound:
+                name: default
+                critical: 1
+                volume: 1.0
+              interruption-level: critical
+      - action: notify.mobile_app_phone_2
+        continue_on_error: true
+        data:
+          title: 🚨 Garage Door Failed to Close
+          message: 'Auto-close ran after 10+ minutes open (trigger: {{ trigger.id }}), but the garage door is still {{ states("cover.garage_garage_door_opener_garage_door") }}. Please check.'
+          data:
+            ttl: 0
+            priority: high
+            channel: alerts
+            clickAction: /dashboard-home/room-garage
+      - action: notify.mobile_app_phone_3
+        continue_on_error: true
+        data:
+          title: 🚨 Garage Door Failed to Close
+          message: 'Auto-close ran after 10+ minutes open (trigger: {{ trigger.id }}), but the garage door is still {{ states("cover.garage_garage_door_opener_garage_door") }}. Please check.'
+          data:
+            ttl: 0
+            priority: high
+            channel: alerts
+            clickAction: /dashboard-home/room-garage
+  mode: single
+- id: security_garage_door_opened_notification
+  alias: Security — Garage Door Open/Closed Notification
+  description: Pushes when the garage door reaches open or closed, with the current
+    alarm state.
+  triggers:
+  - trigger: state
+    entity_id: cover.garage_garage_door_opener_garage_door
+    to:
+    - open
+    - closed
+  conditions:
+  - condition: template
+    value_template: '{{ trigger.from_state.state not in ["unknown", "unavailable"] }}'
+  actions:
+  - variables:
+      change_source: >
+        {% set ctx = trigger.to_state.context %}
+        {% if ctx.user_id is not none %}manual (user)
+        {% elif ctx.parent_id is not none %}automation
+        {% else %}device or physical switch{% endif %}
+  - action: notify.mobile_app_phone_1
+    continue_on_error: true
+    data:
+      title: "Garage door {{ trigger.to_state.state }}"
+      message: "Garage door {{ trigger.to_state.state }} at {{ now().strftime('%H:%M') }}
+        (source: {{ change_source }}). Alarm: {{ states('alarm_control_panel.home') }}."
+      data:
+        push:
+          interruption-level: time-sensitive
+  - action: notify.mobile_app_phone_2
+    continue_on_error: true
+    data:
+      title: "Garage door {{ trigger.to_state.state }}"
+      message: "Garage door {{ trigger.to_state.state }} at {{ now().strftime('%H:%M') }}
+        (source: {{ change_source }}). Alarm: {{ states('alarm_control_panel.home') }}."
+      data: {}
+  - action: notify.mobile_app_phone_3
+    continue_on_error: true
+    data:
+      title: "Garage door {{ trigger.to_state.state }}"
+      message: "Garage door {{ trigger.to_state.state }} at {{ now().strftime('%H:%M') }}
+        (source: {{ change_source }}). Alarm: {{ states('alarm_control_panel.home') }}."
+      data: {}
+  mode: single
+- id: security_garage_door_auto_open_tesla
+  alias: Security — Garage Door Auto-Open (Tesla Arrival)
+  description: >-
+    Arms tesla_away after the car has been >300m from home for 1m. Opens only
+    after the Tesla crosses the configured approach gate line in either
+    direction while within 20m of that pin, so both left- and right-turn
+    approaches wait until past the line. Verifies the cover, retries a lost open
+    command once, and only sends a critical alert if the door is not open or
+    opening. tesla_away turns off when the gate is crossed (or after 2m within
+    50m of home), so departure auto-close cannot fire on arrival.
+  triggers:
+  - alias: Arm tesla_away after driving >300m from home for 1m
+    id: tesla_left
+    trigger: numeric_state
+    entity_id:
+    - sensor.tesla_distance_from_home
+    above: 300
+    for:
+      minutes: 1
+  - alias: Tesla crossed the approach gate line southbound
+    id: tesla_crossing_line_south
+    trigger: numeric_state
+    entity_id:
+    - sensor.tesla_latitude
+    below: 0.0
+  - alias: Tesla crossed the approach gate line northbound
+    id: tesla_crossing_line_north
+    trigger: numeric_state
+    entity_id:
+    - sensor.tesla_latitude
+    above: 0.0
+  - alias: Cleanup reset — back within 50m of home for 2m
+    id: tesla_home_reset
+    trigger: numeric_state
+    entity_id:
+    - sensor.tesla_distance_from_home
+    below: 50
+    for:
+      minutes: 2
+  actions:
+  - choose:
+    - conditions:
+      - condition: trigger
+        id: tesla_left
+      sequence:
+      - action: input_boolean.turn_on
+        target:
+          entity_id: input_boolean.tesla_away
+    - conditions:
+      - condition: or
+        conditions:
+        - condition: trigger
+          id: tesla_crossing_line_south
+        - condition: trigger
+          id: tesla_crossing_line_north
+      - condition: state
+        entity_id: input_boolean.tesla_away
+        state: 'on'
+      - condition: numeric_state
+        entity_id: sensor.tesla_distance_from_garage_approach
+        below: 20
+      - condition: or
+        conditions:
+        - condition: state
+          entity_id: sensor.tesla_state
+          state: driving
+        - condition: state
+          entity_id: sensor.tesla_shift_state
+          state:
+          - D
+          - R
+      sequence:
+      - action: input_boolean.turn_off
+        target:
+          entity_id: input_boolean.tesla_away
+      - if:
+        - condition: not
+          conditions:
+          - condition: state
+            entity_id: alarm_control_panel.home
+            state: disarmed
+        then:
+        - action: persistent_notification.create
+          data:
+            notification_id: garage_auto_open_blocked
+            title: Garage auto-open blocked
+            message: "Tesla approached, but the alarm is {{ states('alarm_control_panel.home') }}. The garage door was not opened."
+        - stop: "Alarm is not disarmed; garage auto-open blocked."
+      - if:
+        - condition: state
+          entity_id: cover.garage_garage_door_opener_garage_door
+          state: closed
+        then:
+        - action: cover.open_cover
+          target:
+            entity_id: cover.garage_garage_door_opener_garage_door
+          continue_on_error: true
+        - wait_template: '{{ states("cover.garage_garage_door_opener_garage_door") in ["opening", "open"] }}'
+          timeout: '00:00:10'
+          continue_on_timeout: true
+        - if:
+          - condition: state
+            entity_id: cover.garage_garage_door_opener_garage_door
+            state: closed
+          then:
+          - action: cover.open_cover
+            target:
+              entity_id: cover.garage_garage_door_opener_garage_door
+            continue_on_error: true
+        - wait_template: '{{ is_state("cover.garage_garage_door_opener_garage_door", "open") }}'
+          timeout: '00:01:00'
+          continue_on_timeout: true
+        - if:
+          - condition: state
+            entity_id: cover.garage_garage_door_opener_garage_door
+            state: open
+          then:
+          - action: logbook.log
+            data:
+              name: Garage Auto-Open
+              message: 'Opened garage door (trigger: {{ trigger.id }}, distance: {{ states("sensor.tesla_distance_from_home") }}m).'
+          else:
+          - if:
+            - condition: state
+              entity_id: cover.garage_garage_door_opener_garage_door
+              state:
+              - opening
+              - closing
+            then:
+            - action: logbook.log
+              data:
+                name: Garage Auto-Open
+                message: 'Door is still moving after 60s (trigger: {{ trigger.id }}); not sending a failure alert.'
+            else:
+            - action: logbook.log
+              data:
+                name: Garage Auto-Open
+                message: 'Auto-open failed — door is {{ states("cover.garage_garage_door_opener_garage_door") }}, alarm {{ states("alarm_control_panel.home") }}, GDO lock {{ states("lock.garage_garage_door_opener_lock") }}.'
+            - action: notify.mobile_app_phone_1
+              continue_on_error: true
+              data:
+                title: 🚨 Garage Door Failed to Open
+                message: 'Tesla approached, but the garage door did not open (state: {{ states("cover.garage_garage_door_opener_garage_door") }}, alarm: {{ states("alarm_control_panel.home") }}, GDO lock: {{ states("lock.garage_garage_door_opener_lock") }}).'
+                data:
+                  url: /dashboard-home/room-garage
+                  push:
+                    sound:
+                      name: default
+                      critical: 1
+                      volume: 1.0
+                    interruption-level: critical
+            - action: notify.mobile_app_phone_2
+              continue_on_error: true
+              data:
+                title: 🚨 Garage Door Failed to Open
+                message: 'Tesla approached, but the garage door did not open (state: {{ states("cover.garage_garage_door_opener_garage_door") }}, alarm: {{ states("alarm_control_panel.home") }}, GDO lock: {{ states("lock.garage_garage_door_opener_lock") }}).'
+                data:
+                  ttl: 0
+                  priority: high
+                  channel: alerts
+                  clickAction: /dashboard-home/room-garage
+            - action: notify.mobile_app_phone_3
+              continue_on_error: true
+              data:
+                title: 🚨 Garage Door Failed to Open
+                message: 'Tesla approached, but the garage door did not open (state: {{ states("cover.garage_garage_door_opener_garage_door") }}, alarm: {{ states("alarm_control_panel.home") }}, GDO lock: {{ states("lock.garage_garage_door_opener_lock") }}).'
+                data:
+                  ttl: 0
+                  priority: high
+                  channel: alerts
+                  clickAction: /dashboard-home/room-garage
+        else:
+        - action: logbook.log
+          data:
+            name: Garage Auto-Open
+            message: 'Auto-open skipped — door is {{ states("cover.garage_garage_door_opener_garage_door") }}.'
+    - conditions:
+      - condition: trigger
+        id: tesla_home_reset
+      - condition: state
+        entity_id: input_boolean.tesla_away
+        state: 'on'
+      sequence:
+      - action: input_boolean.turn_off
+        target:
+          entity_id: input_boolean.tesla_away
+  mode: queued
+  max: 3
+- id: security_garage_door_auto_close_tesla_departure
+  alias: Security — Garage Door Auto-Close (Tesla Departure)
+  description: >-
+    Closes after the Tesla clears the safety beam while reversing. Requires the
+    cover open, tesla_away off for 3m, the car >15m from home, and the car driving
+    or in R/D. Waits 1s after the beam clears, rechecks safety, retries a lost
+    close once, and verifies closed. Distance fallbacks at 20m and 70m cover a
+    missed beam.
+  triggers:
+  - alias: Safety beam cleared for 1s after car exits garage doorway
+    id: beam_cleared_driving
+    trigger: state
+    entity_id:
+    - binary_sensor.garage_garage_door_opener_obstruction
+    to: 'off'
+    for:
+      seconds: 1
+  - alias: Fallback — drove >20m away from home
+    id: driving_away_fallback
+    trigger: numeric_state
+    entity_id:
+    - sensor.tesla_distance_from_home
+    above: 20
+  - alias: Fallback — drove >70m away from home
+    id: far_away_fallback
+    trigger: numeric_state
+    entity_id:
+    - sensor.tesla_distance_from_home
+    above: 70
+  conditions:
+  - alias: Garage door is currently open
+    condition: state
+    entity_id: cover.garage_garage_door_opener_garage_door
+    state: open
+  - alias: Arrival cooldown — must have been home (tesla_away off) for 3+ minutes
+    condition: state
+    entity_id: input_boolean.tesla_away
+    state: 'off'
+    for:
+      minutes: 3
+  - alias: Tesla must be clear of the garage
+    condition: numeric_state
+    entity_id: sensor.tesla_distance_from_home
+    above: 15
+  - alias: Tesla is actually driving or in gear
+    condition: or
+    conditions:
+    - condition: state
+      entity_id: sensor.tesla_state
+      state: driving
+    - condition: state
+      entity_id: sensor.tesla_shift_state
+      state:
+      - R
+      - D
+  actions:
+  - wait_template: '{{ is_state("binary_sensor.garage_garage_door_opener_obstruction", "off") }}'
+    timeout: '00:00:15'
+    continue_on_timeout: true
+  - delay:
+      seconds: 1
+  - wait_template: '{{ is_state("binary_sensor.garage_garage_door_opener_obstruction", "off") }}'
+    timeout: '00:00:15'
+    continue_on_timeout: true
+  - if:
+    - condition: state
+      entity_id: binary_sensor.garage_garage_door_opener_obstruction
+      state: 'on'
+    then:
+    - action: logbook.log
+      data:
+        name: Garage Auto-Close (Tesla Departure)
+        message: Skipped closing — obstruction detected on safety beam.
+    - action: notify.mobile_app_phone_1
+      continue_on_error: true
+      data:
+        title: ⚠️ Garage Door Obstructed
+        message: Tesla departed, but an obstruction is blocking the garage door from
+          auto-closing. Please check.
+        data:
+          url: /dashboard-home/room-garage
+          push:
+            interruption-level: time-sensitive
+    - action: notify.mobile_app_phone_2
+      continue_on_error: true
+      data:
+        title: ⚠️ Garage Door Obstructed
+        message: Tesla departed, but an obstruction is blocking the garage door from
+          auto-closing. Please check.
+        data:
+          ttl: 0
+          priority: high
+          channel: alerts
+          clickAction: /dashboard-home/room-garage
+    - action: notify.mobile_app_phone_3
+      continue_on_error: true
+      data:
+        title: ⚠️ Garage Door Obstructed
+        message: Tesla departed, but an obstruction is blocking the garage door from
+          auto-closing. Please check.
+        data:
+          ttl: 0
+          priority: high
+          channel: alerts
+          clickAction: /dashboard-home/room-garage
+    - stop: "Obstruction still present after 33s; not closing."
+  - if:
+    - condition: not
+      conditions:
+      - condition: state
+        entity_id: cover.garage_garage_door_opener_garage_door
+        state: open
+    then:
+    - action: logbook.log
+      data:
+        name: Garage Auto-Close (Tesla Departure)
+        message: 'Skipped closing — door is already {{ states("cover.garage_garage_door_opener_garage_door") }}.'
+    - stop: "Door is no longer open; nothing to close."
+  - action: logbook.log
+    data:
+      name: Garage Auto-Close (Tesla Departure)
+      message: 'Auto-closing garage door on Tesla departure (trigger: {{ trigger.id }}, distance: {{ states("sensor.tesla_distance_from_home") }}m).'
+  - action: cover.close_cover
+    target:
+      entity_id: cover.garage_garage_door_opener_garage_door
+    continue_on_error: true
+  - wait_template: '{{ states("cover.garage_garage_door_opener_garage_door") in ["closing", "closed"] }}'
+    timeout: '00:00:10'
+    continue_on_timeout: true
+  - if:
+    - condition: state
+      entity_id: cover.garage_garage_door_opener_garage_door
+      state: open
+    then:
+    - action: cover.close_cover
+      target:
+        entity_id: cover.garage_garage_door_opener_garage_door
+      continue_on_error: true
+  - wait_template: '{{ is_state("cover.garage_garage_door_opener_garage_door", "closed") }}'
+    timeout: '00:00:45'
+    continue_on_timeout: true
+  - if:
+    - condition: not
+      conditions:
+      - condition: state
+        entity_id: cover.garage_garage_door_opener_garage_door
+        state: closed
+    then:
+    - if:
+      - condition: state
+        entity_id: cover.garage_garage_door_opener_garage_door
+        state: closing
+      then:
+      - wait_template: '{{ is_state("cover.garage_garage_door_opener_garage_door", "closed") }}'
+        timeout: '00:00:30'
+        continue_on_timeout: true
+    - if:
+      - condition: not
+        conditions:
+        - condition: state
+          entity_id: cover.garage_garage_door_opener_garage_door
+          state: closed
+      then:
+      - action: logbook.log
+        data:
+          name: Garage Auto-Close (Tesla Departure)
+          message: 'Failed to close garage door on Tesla departure — still {{ states("cover.garage_garage_door_opener_garage_door") }}.'
+      - action: notify.mobile_app_phone_1
+        continue_on_error: true
+        data:
+          title: 🚨 Garage Door Failed to Close
+          message: 'Auto-close ran on Tesla departure, but the garage door is still {{ states("cover.garage_garage_door_opener_garage_door") }}. Please check.'
+          data:
+            url: /dashboard-home/room-garage
+            push:
+              sound:
+                name: default
+                critical: 1
+                volume: 1.0
+              interruption-level: critical
+      - action: notify.mobile_app_phone_2
+        continue_on_error: true
+        data:
+          title: 🚨 Garage Door Failed to Close
+          message: 'Auto-close ran on Tesla departure, but the garage door is still {{ states("cover.garage_garage_door_opener_garage_door") }}. Please check.'
+          data:
+            ttl: 0
+            priority: high
+            channel: alerts
+            clickAction: /dashboard-home/room-garage
+      - action: notify.mobile_app_phone_3
+        continue_on_error: true
+        data:
+          title: 🚨 Garage Door Failed to Close
+          message: 'Auto-close ran on Tesla departure, but the garage door is still {{ states("cover.garage_garage_door_opener_garage_door") }}. Please check.'
+          data:
+            ttl: 0
+            priority: high
+            channel: alerts
+            clickAction: /dashboard-home/room-garage
+  mode: single
+- id: alarm_arm_disarm_locks_and_discord
+  alias: Alarm — Lock Control & Discord Log
+  description: Auto-locks Front Door & GDO blaQ when arming, unlocks GDO blaQ when disarmed,
+    and logs Alarmo state changes and triggers to Discord.
+  triggers:
+  - id: arming
+    trigger: state
+    entity_id: alarm_control_panel.home
+    to: arming
+  - id: armed
+    trigger: state
+    entity_id: alarm_control_panel.home
+    to:
+    - armed_night
+    - armed_away
+    - armed_home
+  - id: disarmed
+    trigger: state
+    entity_id: alarm_control_panel.home
+    to: disarmed
+  - id: triggered
+    trigger: state
+    entity_id: alarm_control_panel.home
+    to: triggered
+  conditions:
+  - condition: template
+    value_template: '{{ trigger.from_state.state not in ["unknown", "unavailable"] }}'
+  actions:
+  - choose:
+    - conditions:
+      - condition: trigger
+        id: arming
+      sequence:
+      - action: lock.lock
+        target:
+          entity_id:
+          - lock.aqara_smart_lock_u400
+          - lock.garage_garage_door_opener_lock
+        continue_on_error: true
+    - conditions:
+      - condition: trigger
+        id: armed
+      sequence:
+      - action: lock.lock
+        target:
+          entity_id:
+          - lock.aqara_smart_lock_u400
+          - lock.garage_garage_door_opener_lock
+        continue_on_error: true
+      - action: rest_command.discord_alarm_log
+        data:
+          message: "🛡️ **Alarm Armed** (`{{ trigger.to_state.state }}`) at {{ now().strftime('%H:%M:%S') }} — Front Door & GDO blaQ locked."
+    - conditions:
+      - condition: trigger
+        id: disarmed
+      sequence:
+      - action: lock.unlock
+        target:
+          entity_id: lock.garage_garage_door_opener_lock
+        continue_on_error: true
+      - action: rest_command.discord_alarm_log
+        data:
+          message: "🔓 **Alarm Disarmed** at {{ now().strftime('%H:%M:%S') }} — GDO blaQ unlocked."
+    - conditions:
+      - condition: trigger
+        id: triggered
+      sequence:
+      - action: rest_command.discord_alarm_log
+        data:
+          message: >-
+            🚨 **Alarm Triggered** at {{ now().strftime('%H:%M:%S') }}
+            — Open sensors: {{ state_attr('alarm_control_panel.home', 'open_sensors') | default('unknown', true) }}
+  mode: queued
+- id: alarm_sensor_activity_discord_log
+  alias: Alarm — Sensor Activity Discord Log (Fine-Tuning)
+  description: Logs every individual monitored sensor activation to Discord while Alarmo
+    is armed or triggered so false positives can be fine-tuned. The sensor list comes
+    from Alarmo, so newly added sensors are logged automatically.
+  triggers:
+  - trigger: event
+    event_type: state_changed
+  conditions:
+  - condition: template
+    value_template: >
+      {% set configured = state_attr('sensor.alarmo_configured_sensors', 'sensors') or [] %}
+      {% set entity_id = trigger.event.data.entity_id %}
+      {{ entity_id in (configured | map(attribute='entity_id') | list)
+         and trigger.event.data.new_state is not none
+         and trigger.event.data.new_state.state == 'on'
+         and (trigger.event.data.old_state is none or trigger.event.data.old_state.state != 'on') }}
+  - condition: state
+    entity_id: alarm_control_panel.home
+    state:
+    - armed_night
+    - armed_away
+    - armed_home
+    - pending
+    - triggered
+  actions:
+  - action: rest_command.discord_alarm_log
+    data:
+      message: "📝 **[Alarm Sensor]** `{{ trigger.event.data.new_state.name }}` (`{{ trigger.event.data.entity_id }}`) fired at {{ now().strftime('%H:%M:%S') }} (state: `{{ states('alarm_control_panel.home') }}`)."
+  - action: logbook.log
+    data:
+      name: Alarm Sensor Log
+      message: "{{ trigger.event.data.new_state.name }} fired while alarm was {{ states('alarm_control_panel.home') }}."
+  mode: queued
+- id: alarm_auto_disarm_morning
+  alias: Alarm — Auto-Disarm at 7:00 AM
+  description: Disarms Alarmo at 7:00 AM only when it is armed_night and Vacation
+    Mode is off. It never disarms armed_away, armed_home, pending, or triggered.
+  triggers:
+  - trigger: time
+    at: '07:00:00'
+  conditions:
+  - condition: state
+    entity_id: alarm_control_panel.home
+    state: armed_night
+  - condition: state
+    entity_id: input_boolean.vacation_mode
+    state: 'off'
+  actions:
+  - action: alarm_control_panel.alarm_disarm
+    target:
+      entity_id: alarm_control_panel.home
+    data:
+      code: !secret alarm_auto_disarm_pin
+  - action: rest_command.discord_alarm_log
+    data:
+      message: "☀️ **Alarm Auto-Disarmed** at 07:00 AM."
+  mode: single
+- id: bedroom_button_2_all_lights_off
+  alias: "Bedroom Button 2 — All Lights Off"
+  description: Turns off every configured light when Button 2 on the bedroom IKEA BILRESA
+    dual button is single-pressed. Targets the whole light domain so new lights are
+    included automatically.
+  triggers:
+  - trigger: state
+    entity_id: event.master_bedroom_button_button_2
+    not_from:
+    - unavailable
+    - unknown
+  conditions:
+  - condition: template
+    value_template: "{{ trigger.to_state.attributes.event_type == 'multi_press_1' }}"
+  actions:
+  - if:
+    - condition: state
+      entity_id: binary_sensor.lwr02_occupancy
+      state: 'on'
+    then:
+    - action: input_boolean.turn_on
+      target:
+        entity_id: input_boolean.gaming_room_light_manual_off
+  - if:
+    - condition: state
+      entity_id: binary_sensor.living_room_u_combined_occupancy
+      state: 'on'
+    then:
+    - action: input_boolean.turn_on
+      target:
+        entity_id: input_boolean.living_room_light_manual_off
+  - action: light.turn_off
+    target:
+      entity_id: all
+  mode: single

@@ -1,0 +1,15 @@
+{
+  "timezone": "UTC",
+  "cameras": [
+    {
+      "ip": "192.0.2.10",
+      "user_secret": "camera_1_user",
+      "pass_secret": "camera_1_pass"
+    },
+    {
+      "ip": "192.0.2.11",
+      "user_secret": "camera_2_user",
+      "pass_secret": "camera_2_pass"
+    }
+  ]
+}

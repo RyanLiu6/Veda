@@ -1,0 +1,12 @@
+.env
+secrets*
+!configuration/secrets.example.yaml
+*.tar
+.storage/
+home-assistant_v2.db*
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/

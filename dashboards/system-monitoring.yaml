@@ -1,0 +1,116 @@
+views:
+- type: panel
+  title: Thread Mesh
+  path: mesh
+  icon: mdi:lan
+  cards:
+  - type: custom:thread-mesh-card
+    title: Thread Mesh
+- type: sections
+  title: Non-Thread Devices
+  path: non-thread-devices
+  icon: mdi:wifi
+  max_columns: 3
+  sections:
+  - type: grid
+    column_span: 3
+    cards:
+    - type: heading
+      heading: Non-Thread Devices
+      heading_style: title
+      icon: mdi:wifi
+      grid_options:
+        columns: 36
+    - type: custom:non-thread-devices-card
+      grid_options:
+        columns: 36
+- type: sections
+  title: HAVM System Monitoring
+  path: havm
+  icon: mdi:server
+  sections:
+  - type: grid
+    cards:
+    - type: heading
+      heading: HAVM System Monitor
+      heading_style: title
+      icon: mdi:server
+    - type: conditional
+      conditions:
+      - condition: screen
+        media_query: '(min-width: 768px)'
+      card:
+        type: grid
+        columns: 4
+        square: false
+        cards:
+        - type: tile
+          entity: sensor.system_monitor_processor_use
+          name: CPU Use
+          icon: mdi:cpu-64-bit
+          color: blue
+        - type: tile
+          entity: sensor.system_monitor_memory_usage
+          name: Memory Use
+          icon: mdi:memory
+          color: purple
+        - type: tile
+          entity: sensor.system_monitor_disk_usage
+          name: Disk Use
+          icon: mdi:harddisk
+          color: teal
+        - type: tile
+          entity: sensor.system_monitor_uptime
+          name: Uptime
+          icon: mdi:clock-outline
+          color: green
+        grid_options:
+          columns: 12
+      grid_options:
+        columns: 48
+    - type: conditional
+      conditions:
+      - condition: screen
+        media_query: '(max-width: 767px)'
+      card:
+        type: grid
+        columns: 2
+        square: false
+        cards:
+        - type: tile
+          entity: sensor.system_monitor_processor_use
+          name: CPU Use
+          icon: mdi:cpu-64-bit
+          color: blue
+        - type: tile
+          entity: sensor.system_monitor_memory_usage
+          name: Memory Use
+          icon: mdi:memory
+          color: purple
+        - type: tile
+          entity: sensor.system_monitor_disk_usage
+          name: Disk Use
+          icon: mdi:harddisk
+          color: teal
+        - type: tile
+          entity: sensor.system_monitor_uptime
+          name: Uptime
+          icon: mdi:clock-outline
+          color: green
+        grid_options:
+          columns: 12
+      grid_options:
+        columns: 48
+    - type: history-graph
+      hours_to_show: 24
+      entities:
+      - entity: sensor.system_monitor_processor_use
+        name: CPU
+      - entity: sensor.system_monitor_memory_usage
+        name: Memory
+      - entity: sensor.system_monitor_disk_usage
+        name: Disk
+      grid_options:
+        columns: 48
+    column_span: 4
+  max_columns: 4

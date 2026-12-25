@@ -1,0 +1,51 @@
+sensor:
+  - name: "Tesla Display Name"
+    unique_id: teslamate_car_1_display_name
+    state_topic: "teslamate/cars/1/display_name"
+    icon: mdi:car-electric
+
+  - name: "Tesla State"
+    unique_id: teslamate_car_1_state
+    state_topic: "teslamate/cars/1/state"
+    icon: mdi:car-connected
+
+  - name: "Tesla Shift State"
+    unique_id: teslamate_car_1_shift_state
+    state_topic: "teslamate/cars/1/shift_state"
+    icon: mdi:car-shift-pattern
+
+  - name: "Tesla Speed"
+    unique_id: teslamate_car_1_speed
+    state_topic: "teslamate/cars/1/speed"
+    unit_of_measurement: "km/h"
+    device_class: speed
+    icon: mdi:speedometer
+
+  - name: "Tesla Geofence"
+    unique_id: teslamate_car_1_geofence
+    state_topic: "teslamate/cars/1/geofence"
+    icon: mdi:earth
+
+  - name: "Tesla Latitude"
+    unique_id: teslamate_car_1_latitude
+    state_topic: "teslamate/cars/1/latitude"
+    icon: mdi:crosshairs-gps
+
+  - name: "Tesla Longitude"
+    unique_id: teslamate_car_1_longitude
+    state_topic: "teslamate/cars/1/longitude"
+    icon: mdi:crosshairs-gps
+
+  - name: "Tesla Battery Level"
+    unique_id: teslamate_car_1_battery_level
+    state_topic: "teslamate/cars/1/battery_level"
+    unit_of_measurement: "%"
+    device_class: battery
+    icon: mdi:battery
+
+  - name: "Tesla Active Route"
+    unique_id: teslamate_car_1_active_route
+    state_topic: "teslamate/cars/1/active_route"
+    value_template: "{{ value_json.destination | default('none', true) }}"
+    json_attributes_topic: "teslamate/cars/1/active_route"
+    icon: mdi:navigation-variant
